@@ -22,7 +22,9 @@ Mainly worship leaders and song admins. Admins know most rules but forget the sm
 
 - The CCLI number is filled in. *(must)* Songs with Bundel "Eigen" or "Publiek domein" are exempt, but then the author must be named.
 - The panel links to the song on SongSelect (`songselect.ccli.com/songs/<number>`), so you can check that the title matches CCLI. Commas and capitals may differ.
-- Copyright and author are filled in. *(must)* A duplicated "©" or "Copyright" in the copyright text is removed. *(fix)*
+- Copyright and author are filled in. *(must)*
+- Noise from CCLI is removed from the copyright text: spaces at the start or end, a duplicated "©" or "Copyright", and "Resterende deel is niet aangesloten". *(fix)*
+- A copyright split into "Words: …" and "Music: …" is highlighted, so a person can simplify it.
 - Opwekking songs (also Kids and Tieners) show a reminder: take the lead sheet, lyrics and tempo from Opwekking, not CCLI.
 
 ## Arrangement rules
@@ -30,10 +32,10 @@ Mainly worship leaders and song admins. Admins know most rules but forget the sm
 - The arrangement has a name, and it isn't "Default". *(must)*
 - For Opwekking, Opwekking Kids, Opwekking Tieners, Sela, Elly & Rikkert and Johannes de Heer, the arrangement has exactly the Bundel's name. *(should)*
 - Controle isn't "Done" while errors are still open. *(must)*
-- There is at least one key. *(must)* One key is called "Original" and matches the chord chart key. *(should)*
+- There is at least one key. *(must)* One key is called "Origineel", and it matches the "Original Key" set in the lyrics & chords editor. *(should)*
 - BPM is filled in and above 0, and the time signature is filled in. *(must)*
 - There is a YouTube link or an mp3. Spotify doesn't count, because Music Stand can't play it. *(must)*
-- There is at least one PDF (lead sheet or sheet music). *(must)*
+- There is at least one uploaded PDF (lead sheet or sheet music). The lyrics and chord chart PDFs that PCS makes itself don't count. *(must)*
 - There is a sequence. *(must)*
 
 ## Sequence rules
