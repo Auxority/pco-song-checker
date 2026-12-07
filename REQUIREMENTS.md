@@ -35,8 +35,7 @@ Mainly worship leaders and song admins. Admins know most rules but forget the sm
 - There is at least one key. *(must)* One key is called "Origineel", and it matches the "Original Key" set in the lyrics & chords editor. *(should)*
 - BPM is filled in and above 0, and the time signature is filled in. *(must)*
 - There is a YouTube link or an mp3. Spotify doesn't count, because Music Stand can't play it. *(must)*
-- There is at least one uploaded PDF (lead sheet or sheet music), on the arrangement or on one of its keys. The lyrics and chord chart PDFs that PCS makes itself don't count. *(must)*
-- The lead sheet is on the "Origineel" key, because Music Stand shows the files of the key chosen in the service. *(should)*
+- The lead sheet, an uploaded PDF, is on the "Origineel" key, because Music Stand shows the files of the key chosen in the service. The lyrics and chord chart PDFs that PCS makes itself don't count. *(must)*
 - There is a sequence. *(must)*
 
 ## Sequence rules
