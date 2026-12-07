@@ -21,3 +21,12 @@ h2 {
 p {
   margin: 0;
 }
+
+button {
+  margin-top: 8px;
+  font: inherit;
+}
+
+button[hidden] {
+  display: none;
+}

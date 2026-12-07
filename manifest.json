@@ -12,5 +12,12 @@
         "content.js"
       ]
     }
+  ],
+  "permissions": [
+    "identity",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://api.planningcenteronline.com/*"
   ]
 }

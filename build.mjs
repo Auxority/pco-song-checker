@@ -5,15 +5,15 @@ const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 const manifest = JSON.parse(await readFile('manifest.json', 'utf8'));
 // The Chrome Web Store's public key (not a secret) pins the extension ID everywhere, so the OAuth redirect URL never changes.
 const perBrowser = {
-  chrome: { key: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqkTCby+0BJZr5i5iznMo39VUB+AdM1BntgPekq+RdTQc2/gsIBH3XmYR2uDvSmMrM6XyZYq4r5uvB7+jGQvvQZNvisz2vruEokfm+UiPT9U1ggKFmiOyRvMLAxtDwPGwn/q/hbC0S0bX86SWd15shyHy+/uAFNjMoSngvyfIpm3nBGcrRrqmS5m7Ra/7WrLjqM6Jx31jUQvMRR1Uj+L+ONYczSjKedXZl/g2NlgWY+8biTd4d+QolCt6trh5baWnotxeTM8T4TYFjLYnSZNPyc/yizbhoxpQNjsb/ROc7dJc6x96zCqvuowtuIkK9Rk0FX5S9o9paJUhjKNuakIS3QIDAQAB' }, // gitleaks:allow
+  chrome: { background: { service_worker: 'background.js' }, key: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqkTCby+0BJZr5i5iznMo39VUB+AdM1BntgPekq+RdTQc2/gsIBH3XmYR2uDvSmMrM6XyZYq4r5uvB7+jGQvvQZNvisz2vruEokfm+UiPT9U1ggKFmiOyRvMLAxtDwPGwn/q/hbC0S0bX86SWd15shyHy+/uAFNjMoSngvyfIpm3nBGcrRrqmS5m7Ra/7WrLjqM6Jx31jUQvMRR1Uj+L+ONYczSjKedXZl/g2NlgWY+8biTd4d+QolCt6trh5baWnotxeTM8T4TYFjLYnSZNPyc/yizbhoxpQNjsb/ROc7dJc6x96zCqvuowtuIkK9Rk0FX5S9o9paJUhjKNuakIS3QIDAQAB' }, // gitleaks:allow
   // Permanent once uploaded to addons.mozilla.org; Firefox's OAuth redirect URL derives from it.
-  firefox: { browser_specific_settings: { gecko: { id: 'pco-song-checker@kerkdefontein.nl', data_collection_permissions: { required: ['none'] } } } },
+  firefox: { background: { scripts: ['background.js'] }, browser_specific_settings: { gecko: { id: 'pco-song-checker@kerkdefontein.nl', data_collection_permissions: { required: ['none'] } } } },
 };
 
 for (const browser of ['chrome', 'firefox']) {
   const out = `dist/${browser}`;
   await rm(out, { recursive: true, force: true });
-  await build({ entryPoints: ['src/content.ts'], bundle: true, outdir: out, loader: { '.css': 'text' } });
+  await build({ entryPoints: ['src/content.ts', 'src/background.ts'], bundle: true, outdir: out, loader: { '.css': 'text' } });
   await writeFile(`${out}/manifest.json`, JSON.stringify({ ...manifest, ...perBrowser[browser], version }, null, 2));
   await cp('_locales', `${out}/_locales`, { recursive: true });
 }
