@@ -14,7 +14,8 @@ async function requestTokens(params: Record<string, string>): Promise<Tokens> {
   const r = await fetch(`${PCO}/oauth/token`, { method: 'POST', body: new URLSearchParams({ client_id: CLIENT_ID, ...params }) });
   if (!r.ok) throw new Error(`token request (${params.grant_type}) failed: HTTP ${r.status}`);
   const j = await r.json();
-  const tokens = { access: j.access_token, refresh: j.refresh_token, expiresAt: Date.now() + j.expires_in * 1000 };
+  // A refresh answer may leave out the refresh token; then the old one stays valid.
+  const tokens = { access: j.access_token, refresh: j.refresh_token ?? params.refresh_token, expiresAt: Date.now() + j.expires_in * 1000 };
   await chrome.storage.local.set({ tokens });
   return tokens;
 }
@@ -33,19 +34,22 @@ async function signIn(): Promise<void> {
   console.info('signed in');
 }
 
-async function accessToken(): Promise<string> {
+// One refresh at a time: a song load makes parallel calls, and PCO may accept each refresh token only once.
+let refreshing: Promise<Tokens> | null = null;
+
+export async function accessToken(): Promise<string> {
   const { tokens } = (await chrome.storage.local.get('tokens')) as { tokens?: Tokens };
   if (!tokens) throw new SignedOut();
   if (Date.now() < tokens.expiresAt - 60_000) return tokens.access;
-  try {
-    const fresh = await requestTokens({ grant_type: 'refresh_token', refresh_token: tokens.refresh });
-    console.info('access token refreshed');
-    return fresh.access;
-  } catch (e) {
-    console.warn('refresh failed, so the user must sign in again:', e);
-    await chrome.storage.local.remove('tokens');
-    throw new SignedOut();
-  }
+  refreshing ??= requestTokens({ grant_type: 'refresh_token', refresh_token: tokens.refresh })
+    .then((fresh) => { console.info('access token refreshed'); return fresh; })
+    .catch(async (e) => {
+      console.warn('refresh failed, so the user must sign in again:', e);
+      await chrome.storage.local.remove('tokens');
+      throw new SignedOut();
+    })
+    .finally(() => { refreshing = null; });
+  return (await refreshing).access;
 }
 
 async function get(path: string): Promise<Doc> {
