@@ -20,9 +20,9 @@ test('Amazing Grace', () => {
   assert.ok(!lineCapital.details!.includes('I once was lost but now am found'), '"I" is always a capital');
 });
 
-test('God, Heer, Jezus, Christus and Heilige Geest start with a capital', () => {
+test('God, Heer, Jezus, Christus and Heilige Geest are written exactly like that', () => {
   assert.deepEqual(find(check('VERSE\nde heer is goed\nJezus, god van mij\nkom heilige Geest\nHEER, U bent trouw'), 'ruleGodCapitals'),
-    { rule: 'ruleGodCapitals', status: 'warning', details: ['heer', 'god', 'heilige Geest'] });
+    { rule: 'ruleGodCapitals', status: 'warning', details: ['heer', 'god', 'heilige Geest', 'HEER'] });
   assert.equal(find(check('VERSE\nDe Heer is heerlijk\nGodheid en goddelijk'), 'ruleGodCapitals')!.status, 'pass');
 });
 

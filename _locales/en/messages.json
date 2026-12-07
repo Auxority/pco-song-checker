@@ -93,7 +93,7 @@
     "message": "The lyrics have no curly quotes, tabs, non-breaking spaces or emoji."
   },
   "ruleGodCapitals": {
-    "message": "God, Heer, Jezus, Christus and Heilige Geest always start with a capital."
+    "message": "God, Heer, Jezus, Christus and Heilige Geest are written exactly like that: with a capital, and not in all capitals."
   },
   "ruleGodPronouns": {
     "message": "These words may refer to God. Check that their capitals are right."

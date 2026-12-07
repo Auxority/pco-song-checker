@@ -13,7 +13,7 @@ export function capitalRules(a: Arrangement, song: Song, settings: Settings): Fi
   const sections = sectionsOf(a.chordChart.split(/\r?\n/), settings);
   const lines = sections.flatMap((s) => s.lines);
 
-  const lowercase = distinctMatches(lines, settings.godCapitals).filter((m) => m.split(' ').some((w) => w[0] !== w[0]!.toUpperCase()));
+  const misspelled = distinctMatches(lines, settings.godCapitals).filter((m) => !settings.godCapitals.includes(m));
 
   const taal = song.taal?.toLowerCase();
   const pronouns = taal === 'engels' ? settings.godPronounsEnglish : taal === 'overig' ? [...settings.godPronounsDutch, ...settings.godPronounsEnglish] : settings.godPronounsDutch;
@@ -30,7 +30,7 @@ export function capitalRules(a: Arrangement, song: Song, settings: Settings): Fi
   );
 
   return [
-    lowercase.length ? { rule: 'ruleGodCapitals', status: 'warning', details: lowercase } : { rule: 'ruleGodCapitals', status: 'pass' },
+    misspelled.length ? { rule: 'ruleGodCapitals', status: 'warning', details: misspelled } : { rule: 'ruleGodCapitals', status: 'pass' },
     info('ruleGodPronouns', distinctMatches(lines, pronouns)),
     info('ruleGodNames', distinctMatches(lines, settings.godNames)),
     info('ruleLineCapital', midSentence.map((l) => l.trim())),
