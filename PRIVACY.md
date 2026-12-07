@@ -1,0 +1,23 @@
+# Privacy policy
+
+PCO Song Checker checks songs in Planning Center Services. It does not collect, sell or share any data. Nothing it reads ever reaches the developer or anyone else.
+
+## What the extension reads
+
+When you open a song in Planning Center Services, the extension reads that song from the Planning Center API with your own account: the song, its arrangements (with lyrics and chords), keys, file names, tags and tag groups. It uses this only to run the checks and show the result on the page. It doesn't keep the song data after the page closes.
+
+It reads the address of the Planning Center page you're on, to know which song to check. It doesn't read other websites.
+
+## What the extension stores
+
+After you sign in with Planning Center, the extension stores your sign-in tokens in your browser's extension storage, so you don't have to sign in on every page. They never leave your browser except to go to Planning Center. Nothing else is stored.
+
+To delete the tokens, remove the extension.
+
+## Where data goes
+
+The extension only talks to Planning Center (`api.planningcenteronline.com`), to sign you in and to read songs. There is no server of the developer, no analytics and no tracking.
+
+## Contact
+
+Questions or problems: https://github.com/Auxority/pco-song-checker/issues
