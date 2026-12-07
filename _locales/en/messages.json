@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "PCO Song Checker"
+  },
+  "extDescription": {
+    "message": "Checks songs and arrangements against your church's song rules. Works with Planning Center; not made by Planning Center."
+  },
+  "panelTitle": {
+    "message": "Song checker"
+  },
+  "panelEmpty": {
+    "message": "No checks yet."
+  }
+}
