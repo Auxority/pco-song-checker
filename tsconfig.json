@@ -8,8 +8,7 @@
       "DOM"
     ],
     "types": [
-      "chrome",
-      "node"
+      "chrome"
     ],
     "strict": true,
     "noEmit": true,
@@ -19,5 +18,8 @@
   },
   "include": [
     "src"
+  ],
+  "exclude": [
+    "src/**/*.test.ts"
   ]
 }
