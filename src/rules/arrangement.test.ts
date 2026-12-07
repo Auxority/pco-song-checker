@@ -1,0 +1,65 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { arrangementRules } from './arrangement.ts';
+import { defaults } from './settings.ts';
+import { amazingGrace } from './fixtures/amazing-grace.ts';
+import type { Arrangement, Attachment, Finding, Key, Song } from './types.ts';
+
+const base = amazingGrace.arrangements[0]!;
+const status = (arrangement: Partial<Arrangement>, rule: string, song: Partial<Song> = {}) =>
+  arrangementRules({ ...base, ...arrangement }, { ...amazingGrace, ...song }, defaults).find((f: Finding) => f.rule === rule)?.status;
+
+const pdf: Attachment = { filename: 'lead.pdf', pcoType: 'AttachmentS3', contentType: 'application/pdf' };
+const origineel = (over: Partial<Key> = {}): Key => ({ name: 'Origineel', startingKey: 'G', startingMinor: false, attachments: [pdf], ...over });
+
+test('arrangement name', () => {
+  assert.equal(status({}, 'ruleArrangementName'), 'pass');
+  assert.equal(status({ name: 'Default' }, 'ruleArrangementName'), 'error');
+  assert.equal(status({ name: ' ' }, 'ruleArrangementName'), 'error');
+});
+
+test('arrangement named after its Bundel', () => {
+  assert.equal(status({}, 'ruleArrangementBundelName'), undefined);
+  assert.equal(status({ name: 'Sela' }, 'ruleArrangementBundelName', { bundel: 'Sela' }), 'pass');
+  assert.equal(status({ name: 'Live' }, 'ruleArrangementBundelName', { bundel: 'Elly & Rikkert' }), 'warning');
+});
+
+test('at least one key', () => {
+  assert.equal(status({}, 'ruleKeys'), 'pass');
+  assert.equal(status({ keys: [] }, 'ruleKeys'), 'error');
+});
+
+test('Origineel key matches the Original Key', () => {
+  assert.equal(status({}, 'ruleOrigineelKey'), 'warning');
+  assert.equal(status({ keys: [origineel()] }, 'ruleOrigineelKey'), 'pass');
+  assert.equal(status({ keys: [origineel({ startingKey: 'D' })] }, 'ruleOrigineelKey'), 'warning');
+  assert.equal(status({ keys: [origineel({ startingKey: 'E', startingMinor: true })], chordChartKey: 'Em' }, 'ruleOrigineelKey'), 'pass');
+});
+
+test('BPM and time signature', () => {
+  assert.equal(status({}, 'ruleBpmMeter'), 'pass');
+  assert.equal(status({ bpm: 0 }, 'ruleBpmMeter'), 'error');
+  assert.equal(status({ bpm: null }, 'ruleBpmMeter'), 'error');
+  assert.equal(status({ meter: null }, 'ruleBpmMeter'), 'error');
+});
+
+test('YouTube link or mp3, not Spotify', () => {
+  const spotify: Attachment = { filename: 'Spotify', pcoType: 'AttachmentSpotify', contentType: 'application/octet-stream' };
+  const mp3: Attachment = { filename: 'song.mp3', pcoType: 'AttachmentS3', contentType: 'audio/mpeg' };
+  assert.equal(status({}, 'ruleMedia'), 'pass');
+  assert.equal(status({ attachments: [spotify] }, 'ruleMedia'), 'error');
+  assert.equal(status({ attachments: [spotify, mp3] }, 'ruleMedia'), 'pass');
+});
+
+test('lead sheet on the Origineel key', () => {
+  const lyricChart: Attachment = { filename: 'lyrics.pdf', pcoType: 'AttachmentChart::Lyric', contentType: null };
+  assert.equal(status({}, 'ruleLeadSheet'), 'error');
+  assert.equal(status({ keys: [origineel()] }, 'ruleLeadSheet'), 'pass');
+  assert.equal(status({ keys: [origineel({ attachments: [lyricChart] })] }, 'ruleLeadSheet'), 'error');
+  assert.equal(status({ keys: [origineel({ attachments: [] })], attachments: [pdf] }, 'ruleLeadSheet'), 'error');
+});
+
+test('there is a sequence', () => {
+  assert.equal(status({}, 'ruleSequence'), 'pass');
+  assert.equal(status({ sequence: [] }, 'ruleSequence'), 'error');
+});
