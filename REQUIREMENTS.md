@@ -13,7 +13,7 @@ Mainly worship leaders and song admins. Admins know most rules but forget the sm
 - Chrome and Firefox extension.
 - Reads songs and arrangements through the PCO API, signing in with OAuth (PKCE, its own "Public" app).
 - Shows a panel on the song page and the arrangement page that lists every rule as passed, warning (orange, *should*) or error (red, *must*).
-- Highlights problems inline in the lyrics & chords editor, with a fix button where a fix is safe.
+- Highlights problems inline in the lyrics & chords editor, with a fix button where a fix is safe. The editor saves by itself after typing, so a fix is saved right away too. Fixes work like typing, so Ctrl+Z undoes them.
 - Never blocks saving. Admins catch what slips through with the Controle tag.
 - English only, with all texts in `_locales/en/messages.json` so other languages can be added later.
 - The rules live in one plain TypeScript module (song data in, findings out), so a later Google Apps Script can reuse them.
@@ -35,7 +35,7 @@ Mainly worship leaders and song admins. Admins know most rules but forget the sm
 - There is at least one key. *(must)* One key is called "Origineel", and it matches the "Original Key" set in the lyrics & chords editor. *(should)*
 - BPM is filled in and above 0, and the time signature is filled in. *(must)*
 - There is a YouTube link or an mp3. Spotify doesn't count, because Music Stand can't play it. *(must)*
-- There is at least one uploaded PDF (lead sheet or sheet music). The lyrics and chord chart PDFs that PCS makes itself don't count. *(must)*
+- The lead sheet, an uploaded PDF, is on the "Origineel" key, because Music Stand shows the files of the key chosen in the service. The lyrics and chord chart PDFs that PCS makes itself don't count. *(must)*
 - There is a sequence. *(must)*
 
 ## Sequence rules
