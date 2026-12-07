@@ -1,4 +1,6 @@
 import { arrangementRules } from './arrangement.ts';
+import { capitalRules } from './capitals.ts';
+import { chordRules } from './chords.ts';
 import { lyricsRules } from './lyrics.ts';
 import { sequenceRules } from './sequence.ts';
 import { defaults, type Settings } from './settings.ts';
@@ -14,7 +16,7 @@ export function checkSong(song: Song, settings: Settings = defaults): Report {
   return {
     song: songFindings,
     arrangements: song.arrangements.map((a) => {
-      const findings = [...arrangementRules(a, song, settings), ...sequenceRules(a, settings), ...lyricsRules(a, song, settings)];
+      const findings = [...arrangementRules(a, song, settings), ...sequenceRules(a, settings), ...lyricsRules(a, song, settings), ...capitalRules(a, song, settings), ...chordRules(a, settings)];
       const open = hasError(songFindings) || hasError(findings);
       findings.push({ rule: 'ruleControleDone', status: a.controle === 'Done' && open ? 'error' : 'pass' });
       return { id: a.id, name: a.name, findings };

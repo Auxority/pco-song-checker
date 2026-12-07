@@ -1,0 +1,35 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chordRules } from './chords.ts';
+import { defaults } from './settings.ts';
+import { amazingGrace } from './fixtures/amazing-grace.ts';
+import type { Finding } from './types.ts';
+
+const base = amazingGrace.arrangements[0]!;
+const check = (chordChart: string) => chordRules({ ...base, chordChart }, defaults);
+const find = (findings: Finding[], rule: string) => findings.find((f) => f.rule === rule);
+const status = (chordChart: string, rule: string) => find(check(chordChart), rule)?.status;
+
+test('songs without chords get no chord rules', () => {
+  assert.deepEqual(chordRules(base, defaults), []);
+  assert.deepEqual(check('VERSE\nA mighty fortress (x2)\n(To Chorus)'), []);
+});
+
+test('a line with only chords gets brackets', () => {
+  assert.deepEqual(find(check('VERSE\nC G/B Am F#m\nHeer U bent goed'), 'ruleChordBrackets'), { rule: 'ruleChordBrackets', status: 'warning', details: ['C G/B Am F#m'] });
+  assert.equal(status('VERSE\n[C] [G] [Am]\nHeer U bent goed', 'ruleChordBrackets'), 'pass');
+});
+
+test('an intro, instrumental or outro has a chord line and no lyrics', () => {
+  assert.equal(status('INTRO\n[C] [G]\n\nVERSE\n[C]Heer U bent goed', 'ruleChordSections'), 'pass');
+  assert.deepEqual(find(check('INTRO\n\nVERSE\n[C]Heer\n\nOUTRO\n[C] [G]\nAmen'), 'ruleChordSections'), { rule: 'ruleChordSections', status: 'warning', details: ['INTRO', 'OUTRO'] });
+});
+
+test('repeat markers, directions and canon dashes', () => {
+  for (const line of ['[C]Heer U bent goed (x2)', '[C]Halleluja 2x', '[C]Amen (3x)']) assert.equal(status('VERSE\n' + line, 'ruleRepeatMarkers'), 'warning', line);
+  assert.equal(status('VERSE\n[C]Heer U bent goed', 'ruleRepeatMarkers'), 'pass');
+  assert.deepEqual(find(check('VERSE\n[C]Heer (To Chorus)\n[G]Amen (to verse 2)'), 'ruleDirections'), { rule: 'ruleDirections', status: 'warning', details: ['(To Chorus)', '(to verse 2)'] });
+  assert.equal(status('VERSE\n[C]Heer (zacht)', 'ruleDirections'), 'pass');
+  assert.equal(status('VERSE\n(1) - [C]Heer', 'ruleCanonDash'), 'warning');
+  assert.equal(status('VERSE\n(1) . [C]Heer', 'ruleCanonDash'), 'pass');
+});

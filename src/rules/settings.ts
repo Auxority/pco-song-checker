@@ -7,6 +7,12 @@ export const defaults = {
   otherLanguages: ['Engels', 'Overig'],
   maxLinesOther: 2,
   maxLineLength: 44,
+  godCapitals: ['God', 'Heer', 'Jezus', 'Christus', 'Heilige Geest'],
+  godPronounsDutch: ['hij', 'zijn', 'u', 'uw', 'jij', 'jou'],
+  godPronounsEnglish: ['he', 'his', 'you', 'your', 'lord'],
+  godNames: ['Rots', 'Vader', 'Koning', 'Lam'],
+  // A fixed list, so lyrics in parentheses are never touched.
+  directions: ['To Verse', 'To Pre-Chorus', 'To Chorus', 'To Bridge', 'To Tag', 'To Outro', 'Repeat', 'Repeat Chorus'],
   headers: ['VERSE', 'PRECHORUS', 'CHORUS', 'POST-CHORUS', 'BRIDGE', 'BREAKDOWN', 'INTRO', 'INSTRUMENTAL', 'INTERLUDE', 'TURNAROUND', 'VAMP', 'TAG', 'OUTRO', 'ENDING'],
 };
 
