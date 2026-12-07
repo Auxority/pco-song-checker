@@ -42,3 +42,7 @@ test('a capital at the start of a line in the middle of a sentence', () => {
     { rule: 'ruleMidSentenceCapital', status: 'info', details: ['Van uw trouw.'] });
   assert.equal(find(check('VERSE\nik zing\nHeer, U bent goed'), 'ruleMidSentenceCapital')!.status, 'pass');
 });
+
+test('chords and chord lines are not read as capitals', () => {
+  assert.equal(find(check('VERSE 1\nwe zingen\n[|] [Fsus]   (4/4)[|] [Bb]   [|]\nvoor [G]altijd'), 'ruleMidSentenceCapital')?.status, 'pass');
+});

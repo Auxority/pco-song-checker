@@ -10,6 +10,14 @@ export const blank = (line: string) => line.trim() === '';
 const normalize = (label: string) => label.toUpperCase().replace(/-/g, '');
 const labelOf = (header: string) => header.replace(/ \d+$/, '');
 const length = (line: string) => [...line.trimEnd()].length;
+const chords = /\[[^\]]*\]/g;
+
+// The lines as ProPresenter shows them: chords removed, and lines of only chords and bar marks left out.
+export function lyricsOf(lines: string[]): string[] {
+  return lines
+    .filter((l) => !l.includes('[') || /\p{L}/u.test(l.replace(chords, '')))
+    .map((l) => (l.includes('[') ? l.replace(chords, '').replace(/ {2,}/g, ' ').trimStart() : l.replace(/ {2,}/g, ' ')));
+}
 
 export function sectionsOf(lines: string[], settings: Settings): Section[] {
   const known = new Set([...settings.headers, ...dutchLabels].map(normalize));
@@ -57,7 +65,7 @@ export function lyricsRules(a: Arrangement, song: Song, settings: Settings): Fin
 
   const other = settings.otherLanguages.some((t) => t.toLowerCase() === song.taal?.toLowerCase());
   const max = other ? settings.maxLinesOther : settings.maxLinesDutch;
-  const blocks = sections.flatMap((s) => blocksOf(s.lines).map((block) => ({ header: s.header, block })));
+  const blocks = sections.flatMap((s) => blocksOf(lyricsOf(s.lines)).map((block) => ({ header: s.header, block })));
   const tooManyLines = blocks.filter((b) => b.block.length > max).map((b) => (b.header ? `${b.header}: ` : '') + b.block[0]!.trim());
   const longLines = blocks.flatMap((b) => b.block.filter((l) => length(l) > settings.maxLineLength).map((line) => ({ line: line.trimEnd(), full: b.block.length >= max })));
 
