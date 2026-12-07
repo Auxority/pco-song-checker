@@ -18,7 +18,7 @@
     "message": "Sign in with Planning Center"
   },
   "panelLoaded": {
-    "message": "Loaded $TITLE$ with $COUNT$ arrangements.",
+    "message": "Loaded $TITLE$. Arrangements: $COUNT$.",
     "placeholders": {
       "title": {
         "content": "$1"
