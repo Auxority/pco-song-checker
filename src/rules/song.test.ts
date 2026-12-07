@@ -17,6 +17,7 @@ test('songs in Eigen or Publiek domein need an author instead of a CCLI number',
   assert.equal(status({ bundel: 'Eigen', ccliNumber: null }, 'ruleCcliNumber'), undefined);
   assert.equal(status({ bundel: 'Eigen', ccliNumber: null }, 'ruleAuthorWithoutCcli'), 'pass');
   assert.equal(status({ bundel: 'Publiek domein', ccliNumber: null, author: ' ' }, 'ruleAuthorWithoutCcli'), 'error');
+  assert.equal(status({ bundel: 'Publiek Domein', ccliNumber: null }, 'ruleAuthorWithoutCcli'), 'pass', 'the tag as it is spelled in PCS');
 });
 
 test('copyright and author', () => {
@@ -39,5 +40,5 @@ test('copyright split into Words and Music', () => {
 
 test('Opwekking reminder', () => {
   assert.equal(status({}, 'ruleOpwekkingSource'), undefined);
-  for (const bundel of ['Opwekking', 'Opwekking Kids', 'Opwekking Tieners']) assert.equal(status({ bundel }, 'ruleOpwekkingSource'), 'info');
+  for (const bundel of ['Opwekking', 'Opwekking Kids', 'opwekking tieners']) assert.equal(status({ bundel }, 'ruleOpwekkingSource'), 'info');
 });

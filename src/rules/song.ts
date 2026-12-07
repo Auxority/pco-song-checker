@@ -2,10 +2,12 @@ import type { Settings } from './settings.ts';
 import type { Finding, Song } from './types.ts';
 
 const filled = (text: string | null) => !!text?.trim();
+// Tag names are typed by hand in PCS ("Publiek Domein"), so capitals don't count.
+const inList = (bundel: string | null, list: string[]) => !!bundel && list.some((b) => b.toLowerCase() === bundel.toLowerCase());
 
 export function songRules(song: Song, settings: Settings): Finding[] {
   const findings: Finding[] = [];
-  if (song.bundel && settings.exemptBundels.includes(song.bundel)) {
+  if (inList(song.bundel, settings.exemptBundels)) {
     findings.push({ rule: 'ruleAuthorWithoutCcli', status: filled(song.author) ? 'pass' : 'error' });
   } else {
     findings.push({ rule: 'ruleCcliNumber', status: song.ccliNumber ? 'pass' : 'error' });
@@ -17,6 +19,6 @@ export function songRules(song: Song, settings: Settings): Finding[] {
     findings.push({ rule: 'ruleCopyrightClean', status: noisy ? 'warning' : 'pass' });
     findings.push({ rule: 'ruleCopyrightSplit', status: /\bwords:/i.test(c) && /\bmusic:/i.test(c) ? 'warning' : 'pass' });
   }
-  if (song.bundel && settings.opwekkingBundels.includes(song.bundel)) findings.push({ rule: 'ruleOpwekkingSource', status: 'info' });
+  if (inList(song.bundel, settings.opwekkingBundels)) findings.push({ rule: 'ruleOpwekkingSource', status: 'info' });
   return findings;
 }
