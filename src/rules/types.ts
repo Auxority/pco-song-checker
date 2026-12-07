@@ -28,5 +28,8 @@ export type Song = {
 
 export type Status = 'pass' | 'warning' | 'error' | 'info';
 
+// A place in the chord chart: line index, and start and end within that line (string indices, as the editor counts).
+export type Mark = { line: number; start: number; end: number };
+
 // rule is a message name in _locales; details are values from the song, not text to translate.
-export type Finding = { rule: string; status: Status; details?: string[] };
+export type Finding = { rule: string; status: Status; details?: string[]; marks?: Mark[] };

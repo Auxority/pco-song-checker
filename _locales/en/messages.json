@@ -60,6 +60,9 @@
   "checkSong": {
     "message": "Song"
   },
+  "checkInLyrics": {
+    "message": "In the lyrics"
+  },
   "checkAgain": {
     "message": "Check again"
   },

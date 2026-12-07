@@ -1,4 +1,4 @@
-import { blank, sectionsOf } from './lyrics.ts';
+import { blank, flag, found, lineMark, linesOf, marksOf, sectionsOf } from './lyrics.ts';
 import type { Settings } from './settings.ts';
 import type { Arrangement, Finding } from './types.ts';
 
@@ -11,29 +11,30 @@ const isBracketed = (line: string) => tokens(line).every((t) => /^\[.*\]$/.test(
 const repeatMarker = /\(\s*[x×]\s*\d+\s*\)|\(\s*\d+\s*[x×]\s*\)|(?<!\p{L})\d+\s*[x×](?!\p{L})|(?<!\p{L})[x×]\s*\d+(?!\p{L})/giu;
 const chordSections = ['INTRO', 'INSTRUMENTAL', 'OUTRO'];
 
-const warning = (rule: string, details: string[]): Finding => (details.length ? { rule, status: 'warning', details } : { rule, status: 'pass' });
-
 export function chordRules(a: Arrangement, settings: Settings): Finding[] {
-  const lines = a.chordChart.split(/\r?\n/);
+  const all = linesOf(a.chordChart);
+  const lines = all.map((l) => l.text);
   const directions = new RegExp(`\\((?:${settings.directions.join('|')})(?: \\d+)?\\)`, 'gi');
   // ProPresenter would show these on the slide, so every song is checked for them.
   const everySong = [
-    warning('ruleRepeatMarkers', [...new Set(lines.flatMap((l) => l.match(repeatMarker) ?? []))]),
-    warning('ruleDirections', [...new Set(lines.flatMap((l) => l.match(directions) ?? []))]),
+    found('ruleRepeatMarkers', 'warning', [...new Set(lines.flatMap((l) => l.match(repeatMarker) ?? []))], marksOf(all, repeatMarker)),
+    found('ruleDirections', 'warning', [...new Set(lines.flatMap((l) => l.match(directions) ?? []))], marksOf(all, directions)),
   ];
   if (!lines.some(isChordLine) && !/\[[A-G][^\]]*\]/.test(a.chordChart)) return everySong;
 
-  const sections = sectionsOf(lines, settings);
+  const sections = sectionsOf(all, settings);
   const badSections = sections.filter((s) => {
     if (!s.header || !chordSections.includes(s.header.replace(/ \d+$/, '').toUpperCase())) return false;
-    const filled = s.lines.filter((l) => !blank(l));
+    const filled = s.lines.map((l) => l.text).filter((l) => !blank(l));
     return !filled.some(isChordLine) || !filled.every(isChordLine);
   });
 
+  const unbracketed = all.filter((l) => isChordLine(l.text) && !isBracketed(l.text));
+  const canon = marksOf(all, /\(\d+\)\s*-/g);
   return [
-    warning('ruleChordBrackets', lines.filter((l) => isChordLine(l) && !isBracketed(l)).map((l) => l.trim())),
-    warning('ruleChordSections', badSections.map((s) => s.header!)),
+    found('ruleChordBrackets', 'warning', unbracketed.map((l) => l.text.trim()), unbracketed.map((l) => lineMark(l.n, l.text))),
+    found('ruleChordSections', 'warning', badSections.map((s) => s.header!), badSections.map((s) => lineMark(s.at, lines[s.at]!))),
     ...everySong,
-    { rule: 'ruleCanonDash', status: lines.some((l) => /\(\d+\)\s*-/.test(l)) ? 'warning' : 'pass' },
+    flag('ruleCanonDash', canon),
   ];
 }

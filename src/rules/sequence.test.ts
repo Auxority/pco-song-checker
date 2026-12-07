@@ -19,7 +19,10 @@ test('sequence and headers match, ignoring case and hyphens', () => {
 
 test('missing and unused headers are named', () => {
   const finding = sequenceRules({ ...base, sequence: ['Intro', 'Verse 1', 'Chorus'] }, defaults).find((f) => f.rule === 'ruleSequenceHeaders');
-  assert.deepEqual(finding, { rule: 'ruleSequenceHeaders', status: 'error', details: ['Chorus', 'VERSE 2', 'INSTRUMENTAL', 'VERSE 3', 'VERSE 4'] });
+  const { marks, ...rest } = finding!;
+  assert.deepEqual(rest, { rule: 'ruleSequenceHeaders', status: 'error', details: ['Chorus', 'VERSE 2', 'INSTRUMENTAL', 'VERSE 3', 'VERSE 4'] });
+  const lines = base.chordChart.split(/\r?\n/);
+  assert.deepEqual(marks!.map((m) => lines[m.line]!.slice(m.start, m.end)), ['VERSE 2', 'INSTRUMENTAL', 'VERSE 3', 'VERSE 4'], 'only headers can be marked');
 });
 
 test('hint to check the sheet music for an intro, instrumental or outro the lyrics lack', () => {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lyricsOf, lyricsRules } from './lyrics.ts';
+import { linesOf, lyricsOf, lyricsRules } from './lyrics.ts';
 import { defaults } from './settings.ts';
 import { amazingGrace } from './fixtures/amazing-grace.ts';
 import type { Finding, Song } from './types.ts';
@@ -8,7 +8,14 @@ import type { Finding, Song } from './types.ts';
 const base = amazingGrace.arrangements[0]!;
 const dutch: Partial<Song> = { taal: 'Nederlands' };
 const check = (chordChart: string, song: Partial<Song> = dutch) => lyricsRules({ ...base, chordChart }, { ...amazingGrace, ...song }, defaults);
-const find = (findings: Finding[], rule: string) => findings.find((f) => f.rule === rule);
+const strip = ({ marks: _marks, ...f }: Finding) => f;
+const find = (findings: Finding[], rule: string) => {
+  const f = findings.find((f) => f.rule === rule);
+  return f && strip(f);
+};
+// The text each mark covers, as the editor shows it.
+const marked = (chordChart: string, rule: string, ...rest: any[]) =>
+  ((check(chordChart, ...rest)).find((f: Finding) => f.rule === rule)?.marks ?? []).map((m) => chordChart.split(/\r?\n/)[m.line]!.slice(m.start, m.end));
 const status = (chordChart: string, rule: string, song?: Partial<Song>) => find(check(chordChart, song), rule)?.status;
 
 test('Amazing Grace: English blocks of 4 lines are too long, the rest passes', () => {
@@ -95,11 +102,31 @@ test('mixed line endings: CRLF lines with LF LF between blocks', () => {
 });
 
 test('lyricsOf removes chords and leaves out lines of only chords', () => {
-  assert.deepEqual(lyricsOf(['[|] [Bb]    [Gm]    (2/4)[|]', '(1.)   [Gm]I am a [F]child', '[Gm]  You split the [F]sea', '(1.)', '', 'no chords here']), ['(1.) I am a child', 'You split the sea', '(1.)', '', 'no chords here']);
+  const chart = ['[|] [Bb]    [Gm]    (2/4)[|]', '(1.)   [Gm]I am a [F]child', '[Gm]  You split the [F]sea', '(1.)', '', 'no chords here'].join('\n');
+  assert.deepEqual(lyricsOf(linesOf(chart)), [
+    { n: 1, text: '(1.) I am a child' },
+    { n: 2, text: 'You split the sea' },
+    { n: 3, text: '(1.)' },
+    { n: 4, text: '' },
+    { n: 5, text: 'no chords here' },
+  ]);
 });
 
 test('block size and line length are measured without chords', () => {
   const chart = "VERSE 1\n[|] [Gm]    [F]     [|] [Bb]    [Eb]    [|] [Gm]    [F]     [|]\nI'm no [Eb]longer a [F]slave to [Bb]fear to[Gm]day\ntwo\nthree\nfour";
   assert.equal(status(chart, 'ruleBlockLines'), 'pass');
   assert.equal(status(chart, 'ruleLineLength'), 'pass');
+});
+
+test('marks point at the lines and words in the chord chart', () => {
+  assert.deepEqual(marked('Couplet 1\nLa\n\nVERSE 2\nLa', 'ruleHeaderLabels'), ['Couplet 1']);
+  assert.deepEqual(marked('VERSE\nLa\n\nVERSE\nLi', 'ruleHeaderRepeated'), ['VERSE', 'VERSE']);
+  assert.deepEqual(marked('VERSE 1\nLa\n\nCHORUS\nLi', 'ruleHeaderSingleNumber'), ['VERSE 1']);
+  assert.deepEqual(marked('CHORUS\nHeer\n\nTAG\nHeer', 'ruleDuplicateSections'), ['CHORUS', 'TAG']);
+  assert.deepEqual(marked('VERSE\nEen\nTwee\n[C] [G]\nDrie\nVier\nVijf', 'ruleBlockLines'), ['Een', 'Twee', 'Drie', 'Vier', 'Vijf'], 'a chord line is not on the slide');
+  const long = 'Dit is een [G]regel die net iets te lang is, ja wel!';
+  assert.deepEqual(marked('VERSE\nKort\n' + long + '  ', 'ruleLineLength'), [long]);
+  assert.deepEqual(marked('VERSE\nEen \t\nTwee', 'ruleTrailingSpaces'), [' \t']);
+  assert.deepEqual(marked('VERSE\nEen\n\n\nTwee', 'ruleEmptyLines'), ['']);
+  assert.deepEqual(marked('VERSE\nZij zei “ja” 🙌', 'ruleSpecialCharacters'), ['“', '”', '🙌']);
 });

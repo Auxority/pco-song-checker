@@ -4,6 +4,11 @@
   flex: none;
 }
 
+/* Prefixed: PCS's own CSS has an .editor rule that would reach the button. */
+:host(.pcsc-editor) {
+  margin-inline-end: 12px;
+}
+
 :host(.floating) {
   position: fixed;
   right: 16px;

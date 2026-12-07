@@ -7,7 +7,14 @@ import type { Finding, Song } from './types.ts';
 
 const base = amazingGrace.arrangements[0]!;
 const check = (chordChart: string, taal: string | null = 'Nederlands') => capitalRules({ ...base, chordChart }, { ...amazingGrace, taal } as Song, defaults);
-const find = (findings: Finding[], rule: string) => findings.find((f) => f.rule === rule);
+const strip = ({ marks: _marks, ...f }: Finding) => f;
+const find = (findings: Finding[], rule: string) => {
+  const f = findings.find((f) => f.rule === rule);
+  return f && strip(f);
+};
+// The text each mark covers, as the editor shows it.
+const marked = (chordChart: string, rule: string, ...rest: any[]) =>
+  ((check(chordChart, ...rest)).find((f: Finding) => f.rule === rule)?.marks ?? []).map((m) => chordChart.split(/\r?\n/)[m.line]!.slice(m.start, m.end));
 
 test('Amazing Grace', () => {
   const findings = capitalRules(base, amazingGrace, defaults);
@@ -45,4 +52,13 @@ test('a capital at the start of a line in the middle of a sentence', () => {
 
 test('chords and chord lines are not read as capitals', () => {
   assert.equal(find(check('VERSE 1\nwe zingen\n[|] [Fsus]   (4/4)[|] [Bb]   [|]\nvoor [G]altijd'), 'ruleMidSentenceCapital')?.status, 'pass');
+});
+
+test('marks point at the words in the chord chart, chords included', () => {
+  assert.deepEqual(marked('VERSE\nde [G]heer is goed\nkom [C]heilige Geest', 'ruleDivineNames'), ['heer', 'heilige Geest']);
+  assert.deepEqual(marked('VERSE\n[G]Heer, [C]U bent goed\nik zing voor [D]u', 'ruleDeityPronouns'), ['U', 'u']);
+  assert.deepEqual(marked('VERSE\nmijn [G]Rots', 'ruleDivineTitles'), ['Rots']);
+  assert.deepEqual(marked('VERSE\nkom heilige [G]Geest', 'ruleDivineNames'), ['heilige [G]Geest'], 'a chord between the words of a name');
+  assert.equal(find(check('VERSE\nkom Heilige [G]Geest'), 'ruleDivineNames')!.status, 'pass', 'the chord is not part of the spelling');
+  assert.deepEqual(marked('VERSE\nik zing\n  [G]Van uw trouw.', 'ruleMidSentenceCapital'), ['Van']);
 });
