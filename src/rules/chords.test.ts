@@ -10,9 +10,12 @@ const check = (chordChart: string) => chordRules({ ...base, chordChart }, defaul
 const find = (findings: Finding[], rule: string) => findings.find((f) => f.rule === rule);
 const status = (chordChart: string, rule: string) => find(check(chordChart), rule)?.status;
 
-test('songs without chords get no chord rules', () => {
-  assert.deepEqual(chordRules(base, defaults), []);
-  assert.deepEqual(check('VERSE\nA mighty fortress (x2)\n(To Chorus)'), []);
+test('songs without chords only get the repeat marker and direction rules', () => {
+  assert.deepEqual(chordRules(base, defaults).map((f) => f.rule), ['ruleRepeatMarkers', 'ruleDirections']);
+  assert.deepEqual(check('VERSE\nA mighty fortress (x2)\n(To Chorus)'), [
+    { rule: 'ruleRepeatMarkers', status: 'warning', details: ['(x2)'] },
+    { rule: 'ruleDirections', status: 'warning', details: ['(To Chorus)'] },
+  ]);
 });
 
 test('a line with only chords gets brackets', () => {

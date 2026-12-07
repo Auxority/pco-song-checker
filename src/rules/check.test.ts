@@ -40,6 +40,8 @@ test('Amazing Grace as it is in PCS', () => {
     ruleGodPronouns: 'info',
     ruleGodNames: 'pass',
     ruleLineCapital: 'info',
+    ruleRepeatMarkers: 'pass',
+    ruleDirections: 'pass',
     ruleControleDone: 'pass',
   });
 });
@@ -59,6 +61,6 @@ test('every rule has a message', () => {
   const songs: Song[] = [amazingGrace, { ...amazingGrace, bundel: 'Opwekking' }, { ...amazingGrace, bundel: 'Eigen', ccliNumber: null }];
   const rules = new Set(songs.flatMap((s) => { const r = checkSong(s); return [...r.song, ...r.arrangements.flatMap((a) => a.findings)].map((f) => f.rule); }));
   rules.add('ruleArrangementBundelName');
-  for (const rule of ['ruleChordBrackets', 'ruleChordSections', 'ruleRepeatMarkers', 'ruleDirections', 'ruleCanonDash']) rules.add(rule);
+  for (const rule of ['ruleChordBrackets', 'ruleChordSections', 'ruleCanonDash']) rules.add(rule);
   for (const rule of rules) assert.ok(messages[rule]?.message, rule);
 });

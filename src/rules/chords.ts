@@ -14,10 +14,15 @@ const warning = (rule: string, details: string[]): Finding => (details.length ? 
 
 export function chordRules(a: Arrangement, settings: Settings): Finding[] {
   const lines = a.chordChart.split(/\r?\n/);
-  if (!lines.some(isChordLine) && !/\[[A-G][^\]]*\]/.test(a.chordChart)) return [];
+  const directions = new RegExp(`\\((?:${settings.directions.join('|')})(?: \\d+)?\\)`, 'gi');
+  // ProPresenter would show these on the slide, so every song is checked for them.
+  const everySong = [
+    warning('ruleRepeatMarkers', [...new Set(lines.flatMap((l) => l.match(repeatMarker) ?? []))]),
+    warning('ruleDirections', [...new Set(lines.flatMap((l) => l.match(directions) ?? []))]),
+  ];
+  if (!lines.some(isChordLine) && !/\[[A-G][^\]]*\]/.test(a.chordChart)) return everySong;
 
   const sections = sectionsOf(lines, settings);
-  const directions = new RegExp(`\\((?:${settings.directions.join('|')})(?: \\d+)?\\)`, 'gi');
   const badSections = sections.filter((s) => {
     if (!s.header || !chordSections.includes(s.header.replace(/ \d+$/, '').toUpperCase())) return false;
     const filled = s.lines.filter((l) => !blank(l));
@@ -27,8 +32,7 @@ export function chordRules(a: Arrangement, settings: Settings): Finding[] {
   return [
     warning('ruleChordBrackets', lines.filter((l) => isChordLine(l) && !isBracketed(l)).map((l) => l.trim())),
     warning('ruleChordSections', badSections.map((s) => s.header!)),
-    warning('ruleRepeatMarkers', [...new Set(lines.flatMap((l) => l.match(repeatMarker) ?? []))]),
-    warning('ruleDirections', [...new Set(lines.flatMap((l) => l.match(directions) ?? []))]),
+    ...everySong,
     { rule: 'ruleCanonDash', status: lines.some((l) => /\(\d+\)\s*-/.test(l)) ? 'warning' : 'pass' },
   ];
 }
