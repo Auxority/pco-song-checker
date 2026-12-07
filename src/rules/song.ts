@@ -13,7 +13,7 @@ export function songRules(song: Song, settings: Settings): Finding[] {
   findings.push({ rule: 'ruleCopyrightAuthor', status: filled(song.copyright) && filled(song.author) ? 'pass' : 'error' });
   if (song.copyright) {
     const c = song.copyright;
-    const noisy = c !== c.trim() || /©|\bcopyright\b/i.test(c) || /resterende deel is niet aangesloten/i.test(c);
+    const noisy = c !== c.trim() || /©|\bcopyright\b/i.test(c) || /resterende deel is niet aangesloten|remaining portion is unaffiliated/i.test(c);
     findings.push({ rule: 'ruleCopyrightClean', status: noisy ? 'warning' : 'pass' });
     findings.push({ rule: 'ruleCopyrightSplit', status: /\bwords:/i.test(c) && /\bmusic:/i.test(c) ? 'warning' : 'pass' });
   }

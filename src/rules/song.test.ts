@@ -27,7 +27,7 @@ test('copyright and author', () => {
 
 test('noise in the copyright', () => {
   assert.equal(status({ copyright: '2005 Thankyou Music' }, 'ruleCopyrightClean'), 'pass');
-  for (const copyright of [' 2005 Thankyou Music', '2005 Thankyou Music ', '1990 © Make Way Music', 'Copyright 2005 Thankyou Music', 'Visser, Sergej and Resterende deel is niet aangesloten']) {
+  for (const copyright of [' 2005 Thankyou Music', '2005 Thankyou Music ', '1990 © Make Way Music', 'Copyright 2005 Thankyou Music', 'Visser, Sergej and Resterende deel is niet aangesloten', 'Brandon Lake Music and Remaining portion is unaffiliated']) {
     assert.equal(status({ copyright }, 'ruleCopyrightClean'), 'warning', copyright);
   }
 });

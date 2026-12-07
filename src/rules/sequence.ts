@@ -15,14 +15,20 @@ export function headersOf(chordChart: string, allowed: string[]): string[] {
     });
 }
 
+// Only a person can read the sheet music, so a missing one of these is a hint, not an error.
+const sheetMusicSections = ['INTRO', 'INSTRUMENTAL', 'OUTRO'];
+
 export function sequenceRules(a: Arrangement, settings: Settings): Finding[] {
-  if (a.sequence.length === 0) return [];
   const headers = headersOf(a.chordChart, settings.headers);
+  const labels = new Set(headers.map((h) => normalize(h.replace(/ \d+$/, ''))));
+  const missing = sheetMusicSections.filter((s) => !labels.has(s));
+  const hint: Finding[] = missing.length ? [{ rule: 'ruleSheetMusicSections', status: 'info', details: missing }] : [];
+  if (a.sequence.length === 0) return hint;
   const inLyrics = new Set(headers.map(normalize));
   const inSequence = new Set(a.sequence.map(normalize));
   const details = [
     ...new Set(a.sequence.filter((item) => !inLyrics.has(normalize(item)))),
     ...headers.filter((header) => !inSequence.has(normalize(header))),
   ];
-  return [details.length ? { rule: 'ruleSequenceHeaders', status: 'error', details } : { rule: 'ruleSequenceHeaders', status: 'pass' }];
+  return [...hint, details.length ? { rule: 'ruleSequenceHeaders', status: 'error', details } : { rule: 'ruleSequenceHeaders', status: 'pass' }];
 }

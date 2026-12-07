@@ -21,7 +21,7 @@
     "message": "Copyright and author are filled in."
   },
   "ruleCopyrightClean": {
-    "message": "The copyright has no spaces at the start or end, no extra \"©\" or \"Copyright\", and no \"Resterende deel is niet aangesloten\"."
+    "message": "The copyright has no spaces at the start or end, no extra \"©\" or \"Copyright\", and no \"Resterende deel is niet aangesloten\" or \"Remaining portion is unaffiliated\"."
   },
   "ruleCopyrightSplit": {
     "message": "The copyright isn't split into \"Words: …\" and \"Music: …\". Simplify it where you can."
@@ -52,6 +52,9 @@
   },
   "ruleSequence": {
     "message": "The arrangement has a sequence."
+  },
+  "ruleSheetMusicSections": {
+    "message": "Check the sheet music: if it has an intro, instrumental or outro, add it to both the lyrics and the sequence."
   },
   "ruleSequenceHeaders": {
     "message": "Every item in the sequence is a header in the lyrics, and every header is used in the sequence."

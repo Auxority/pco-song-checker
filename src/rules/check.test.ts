@@ -23,6 +23,7 @@ test('Amazing Grace as it is in PCS', () => {
     ruleMedia: 'pass',
     ruleLeadSheet: 'error',
     ruleSequence: 'pass',
+    ruleSheetMusicSections: 'info',
     ruleSequenceHeaders: 'pass',
     ruleControleDone: 'pass',
   });
