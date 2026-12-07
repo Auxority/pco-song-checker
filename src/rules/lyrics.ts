@@ -51,7 +51,7 @@ export function blocksOf(lines: Line[]): Line[][] {
 
 export const found = (rule: string, status: 'warning' | 'error' | 'info', details: string[], marks: Mark[]): Finding =>
   details.length ? { rule, status, details, marks } : { rule, status: 'pass' };
-const flag = (rule: string, marks: Mark[]): Finding => (marks.length ? { rule, status: 'warning', marks } : { rule, status: 'pass' });
+export const flag = (rule: string, marks: Mark[]): Finding => (marks.length ? { rule, status: 'warning', marks } : { rule, status: 'pass' });
 
 export function lyricsRules(a: Arrangement, song: Song, settings: Settings): Finding[] {
   if (blank(a.chordChart)) return [{ rule: 'ruleLyricsNotEmpty', status: 'error' }];

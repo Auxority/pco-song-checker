@@ -58,5 +58,7 @@ test('marks point at the words in the chord chart, chords included', () => {
   assert.deepEqual(marked('VERSE\nde [G]heer is goed\nkom [C]heilige Geest', 'ruleDivineNames'), ['heer', 'heilige Geest']);
   assert.deepEqual(marked('VERSE\n[G]Heer, [C]U bent goed\nik zing voor [D]u', 'ruleDeityPronouns'), ['U', 'u']);
   assert.deepEqual(marked('VERSE\nmijn [G]Rots', 'ruleDivineTitles'), ['Rots']);
+  assert.deepEqual(marked('VERSE\nkom heilige [G]Geest', 'ruleDivineNames'), ['heilige [G]Geest'], 'a chord between the words of a name');
+  assert.equal(find(check('VERSE\nkom Heilige [G]Geest'), 'ruleDivineNames')!.status, 'pass', 'the chord is not part of the spelling');
   assert.deepEqual(marked('VERSE\nik zing\n  [G]Van uw trouw.', 'ruleMidSentenceCapital'), ['Van']);
 });

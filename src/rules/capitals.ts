@@ -3,7 +3,8 @@ import type { Settings } from './settings.ts';
 import type { Arrangement, Finding, Song } from './types.ts';
 
 // Whole words only, so "Heer" doesn't match "heerlijk"; \p{L} also counts letters like é.
-const wordsRegex = (words: string[]) => new RegExp(`(?<!\\p{L})(?:${words.join('|')})(?!\\p{L})`, 'giu');
+// Any run of spaces between the words of a name, since a chord between them is blanked out with spaces.
+const wordsRegex = (words: string[]) => new RegExp(`(?<!\\p{L})(?:${words.map((w) => w.replace(/ /g, '\\s+')).join('|')})(?!\\p{L})`, 'giu');
 
 const distinctMatches = (lines: Line[], words: string[]) => [...new Set(lines.flatMap((l) => l.text.match(wordsRegex(words)) ?? []))];
 
@@ -15,7 +16,9 @@ export function capitalRules(a: Arrangement, song: Song, settings: Settings): Fi
   const inChart = lines.map((l) => withoutChords(all[l.n]!));
 
   const misspelled = distinctMatches(lines, settings.divineNames).filter((m) => !settings.divineNames.includes(m));
-  const misspelledMarks = marksOf(inChart, wordsRegex(settings.divineNames)).filter((m) => !settings.divineNames.includes(all[m.line]!.text.slice(m.start, m.end)));
+  const blanked = new Map(inChart.map((l) => [l.n, l.text]));
+  const misspelledMarks = marksOf(inChart, wordsRegex(settings.divineNames))
+    .filter((m) => !settings.divineNames.includes(blanked.get(m.line)!.slice(m.start, m.end).replace(/\s+/g, ' ')));
 
   const taal = song.taal?.toLowerCase();
   const pronouns = taal === 'engels' ? settings.deityPronounsEnglish : taal === 'overig' ? [...settings.deityPronounsDutch, ...settings.deityPronounsEnglish] : settings.deityPronounsDutch;

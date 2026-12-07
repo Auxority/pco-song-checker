@@ -1,9 +1,9 @@
+import { lineStarts, offsets, pieces } from './pieces.ts';
 import type { Finding, Mark, Status } from './rules/types.ts';
 
 // The lyrics editor is a plain textarea, which can't colour its text. So a copy of the text sits behind it,
 // transparent except for the marks, and the textarea's own background is made transparent.
 
-const rank: Record<Status, number> = { pass: 0, info: 1, warning: 2, error: 3 };
 // Copied from the textarea, so the text behind it wraps at exactly the same places.
 const copied = ['font', 'lineHeight', 'padding', 'borderWidth', 'boxSizing', 'whiteSpace', 'overflowWrap', 'wordBreak', 'letterSpacing', 'wordSpacing', 'tabSize', 'textIndent', 'textTransform'] as const;
 
@@ -49,18 +49,8 @@ function layout() {
   backdrop.scrollTop = textarea.scrollTop;
 }
 
-const lineStarts = (text: string) => {
-  const starts = [0];
-  for (let i = text.indexOf('\n'); i !== -1; i = text.indexOf('\n', i + 1)) starts.push(i + 1);
-  return starts;
-};
-
-// Where a mark sits in the textarea's text; null when the text has changed under it.
-function offsets(text: string, starts: number[], m: Mark): [number, number] | null {
-  const from = starts[m.line];
-  const lineEnd = starts[m.line + 1] !== undefined ? starts[m.line + 1]! - 1 : text.length;
-  return from === undefined || from + m.end > lineEnd ? null : [from + m.start, from + m.end];
-}
+// Textareas that already have our listeners; "Check again" binds the same one again.
+const wired = new WeakSet<HTMLTextAreaElement>();
 
 function bind(t: HTMLTextAreaElement) {
   if (textarea === t) return;
@@ -75,6 +65,8 @@ function bind(t: HTMLTextAreaElement) {
   t.style.position = 'relative';
   t.style.zIndex = '1';
   t.before(backdrop);
+  if (wired.has(t)) return;
+  wired.add(t);
   t.addEventListener('scroll', () => { backdrop.scrollTop = t.scrollTop; });
   t.addEventListener('mousemove', (e) => hover(e.clientX, e.clientY));
   t.addEventListener('mouseleave', () => { card.hidden = true; });
@@ -86,31 +78,14 @@ export function showMarks(t: HTMLTextAreaElement, findings: Finding[], describeW
   describe = describeWith;
   bind(t);
   const text = t.value;
-  const starts = lineStarts(text);
-  const items = findings.flatMap((f) => (f.marks ?? []).flatMap((m) => {
-    const at = offsets(text, starts, m);
-    return at ? [{ f, start: at[0], end: at[1] }] : [];
-  }));
-  const cuts = [...new Set([0, text.length, ...items.flatMap((i) => [i.start, i.end])])].sort((a, b) => a - b);
-  const nodes: Node[] = [];
   placed = [];
-  const span = (start: number, end: number, over: typeof items) => {
-    const worst = over.reduce((w, i) => (rank[i.f.status] > rank[w] ? i.f.status : w), 'pass' as Status);
+  const nodes = pieces(text, findings).map(({ start, end, findings }) => {
+    if (!findings.length) return document.createTextNode(text.slice(start, end));
     const el = document.createElement('span');
-    el.className = worst + (start === end ? ' gap' : '');
+    el.className = findings[0]!.status + (start === end ? ' gap' : ''); // worst first
     el.textContent = text.slice(start, end);
-    placed.push({ el, start, end, findings: [...new Set(over.map((i) => i.f))].sort((a, b) => rank[b.status] - rank[a.status]) });
-    nodes.push(el);
-  };
-  cuts.forEach((at, k) => {
-    // An empty line has nothing to colour, so it gets a small block instead.
-    const empty = items.filter((i) => i.start === at && i.end === at);
-    if (empty.length) span(at, at, empty);
-    const next = cuts[k + 1];
-    if (next === undefined) return;
-    const over = items.filter((i) => i.start <= at && i.end >= next && i.start < i.end);
-    if (over.length) span(at, next, over);
-    else nodes.push(document.createTextNode(text.slice(at, next)));
+    placed.push({ el, start, end, findings });
+    return el;
   });
   backdropRoot.replaceChildren(Object.assign(document.createElement('style'), { textContent: backdropCss }), ...nodes);
   backdrop.style.visibility = '';
@@ -146,12 +121,13 @@ function hover(x: number, y: number) {
   });
 }
 
-// Selects the mark in the editor and scrolls it into view; selecting doesn't change the text, so nothing is saved.
+// Puts the cursor at the mark and scrolls it into view. Only the cursor: a selected range would be replaced
+// by the next key pressed, such as Space to scroll, and PCS would save that.
 export function selectMark(m: Mark) {
   if (!textarea) return;
   const at = offsets(textarea.value, lineStarts(textarea.value), m);
   if (!at) return;
   textarea.focus({ preventScroll: true });
-  textarea.setSelectionRange(at[0], at[1]);
+  textarea.setSelectionRange(at[0], at[0]);
   placed.find((p) => p.start <= at[0] && (p.end > at[0] || p.start === p.end))?.el.scrollIntoView({ block: 'center' });
 }
