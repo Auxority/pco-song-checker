@@ -1,0 +1,22 @@
+import { arrangementRules } from './arrangement.ts';
+import { sequenceRules } from './sequence.ts';
+import { defaults, type Settings } from './settings.ts';
+import { songRules } from './song.ts';
+import type { Finding, Song } from './types.ts';
+
+export type Report = { song: Finding[]; arrangements: { id: string; name: string; findings: Finding[] }[] };
+
+const hasError = (findings: Finding[]) => findings.some((f) => f.status === 'error');
+
+export function checkSong(song: Song, settings: Settings = defaults): Report {
+  const songFindings = songRules(song, settings);
+  return {
+    song: songFindings,
+    arrangements: song.arrangements.map((a) => {
+      const findings = [...arrangementRules(a, song, settings), ...sequenceRules(a, settings)];
+      const open = hasError(songFindings) || hasError(findings);
+      findings.push({ rule: 'ruleControleDone', status: a.controle === 'Done' && open ? 'error' : 'pass' });
+      return { id: a.id, name: a.name, findings };
+    }),
+  };
+}

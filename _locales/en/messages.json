@@ -10,5 +10,56 @@
   },
   "panelEmpty": {
     "message": "No checks yet."
+  },
+  "ruleCcliNumber": {
+    "message": "The CCLI number is filled in."
+  },
+  "ruleAuthorWithoutCcli": {
+    "message": "Songs from Eigen or Publiek domein have no CCLI number, so the author must be named."
+  },
+  "ruleCopyrightAuthor": {
+    "message": "Copyright and author are filled in."
+  },
+  "ruleCopyrightClean": {
+    "message": "The copyright has no spaces at the start or end, no extra \"©\" or \"Copyright\", and no \"Resterende deel is niet aangesloten\" or \"Remaining portion is unaffiliated\"."
+  },
+  "ruleCopyrightSplit": {
+    "message": "The copyright isn't split into \"Words: …\" and \"Music: …\". Simplify it where you can."
+  },
+  "ruleOpwekkingSource": {
+    "message": "Opwekking song: take the lead sheet, lyrics and tempo from Opwekking, not from CCLI."
+  },
+  "ruleArrangementName": {
+    "message": "The arrangement has a name, and it isn't \"Default\"."
+  },
+  "ruleArrangementBundelName": {
+    "message": "The arrangement has exactly the name of the song's Bundel."
+  },
+  "ruleKeys": {
+    "message": "The arrangement has at least one key."
+  },
+  "ruleOrigineelKey": {
+    "message": "One key is called \"Origineel\", and it matches the Original Key in the lyrics & chords editor."
+  },
+  "ruleBpmMeter": {
+    "message": "BPM is above 0 and the time signature is filled in."
+  },
+  "ruleMedia": {
+    "message": "There is a YouTube link or an mp3. Spotify doesn't count, because Music Stand can't play it."
+  },
+  "ruleLeadSheet": {
+    "message": "The lead sheet (an uploaded PDF) is on the \"Origineel\" key, because Music Stand shows the files of the key chosen in the service."
+  },
+  "ruleSequence": {
+    "message": "The arrangement has a sequence."
+  },
+  "ruleSheetMusicSections": {
+    "message": "Check the sheet music: if it has an intro, instrumental or outro, add it to both the lyrics and the sequence."
+  },
+  "ruleSequenceHeaders": {
+    "message": "Every item in the sequence is a header in the lyrics, and every header is used in the sequence."
+  },
+  "ruleControleDone": {
+    "message": "Controle isn't \"Done\" while errors are still open."
   }
 }

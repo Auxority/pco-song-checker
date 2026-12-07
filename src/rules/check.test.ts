@@ -1,0 +1,47 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { checkSong } from './check.ts';
+import { amazingGrace } from './fixtures/amazing-grace.ts';
+import type { Finding, Song } from './types.ts';
+
+const byRule = (findings: Finding[]) => Object.fromEntries(findings.map((f) => [f.rule, f.status]));
+
+test('Amazing Grace as it is in PCS', () => {
+  const report = checkSong(amazingGrace);
+  assert.deepEqual(byRule(report.song), {
+    ruleCcliNumber: 'pass',
+    ruleCopyrightAuthor: 'pass',
+    ruleCopyrightClean: 'warning',
+    ruleCopyrightSplit: 'warning',
+  });
+  assert.deepEqual(byRule(report.arrangements[0]!.findings), {
+    ruleArrangementName: 'pass',
+    ruleKeys: 'pass',
+    ruleOrigineelKey: 'warning',
+    ruleBpmMeter: 'pass',
+    ruleMedia: 'pass',
+    ruleLeadSheet: 'error',
+    ruleSequence: 'pass',
+    ruleSheetMusicSections: 'info',
+    ruleSequenceHeaders: 'pass',
+    ruleControleDone: 'pass',
+  });
+});
+
+test('Controle is not Done while errors are open', () => {
+  const arrangement = { ...amazingGrace.arrangements[0]!, controle: 'Done' };
+  const done = (song: Song) => checkSong(song).arrangements[0]!.findings.find((f) => f.rule === 'ruleControleDone')!.status;
+  assert.equal(done({ ...amazingGrace, arrangements: [arrangement] }), 'error');
+  const fixed = { ...arrangement, keys: [{ name: 'Origineel', startingKey: 'G', startingMinor: false, attachments: amazingGrace.arrangements[0]!.keys[0]!.attachments }] };
+  assert.equal(done({ ...amazingGrace, arrangements: [fixed] }), 'pass');
+  assert.equal(done({ ...amazingGrace, ccliNumber: null, arrangements: [fixed] }), 'error');
+});
+
+test('every rule has a message', () => {
+  const messages = JSON.parse(readFileSync(new URL('../../_locales/en/messages.json', import.meta.url), 'utf8'));
+  const songs: Song[] = [amazingGrace, { ...amazingGrace, bundel: 'Opwekking' }, { ...amazingGrace, bundel: 'Eigen', ccliNumber: null }];
+  const rules = new Set(songs.flatMap((s) => { const r = checkSong(s); return [...r.song, ...r.arrangements.flatMap((a) => a.findings)].map((f) => f.rule); }));
+  rules.add('ruleArrangementBundelName');
+  for (const rule of rules) assert.ok(messages[rule]?.message, rule);
+});

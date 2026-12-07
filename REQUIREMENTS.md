@@ -23,7 +23,7 @@ Mainly worship leaders and song admins. Admins know most rules but forget the sm
 - The CCLI number is filled in. *(must)* Songs with Bundel "Eigen" or "Publiek domein" are exempt, but then the author must be named.
 - The panel links to the song on SongSelect (`songselect.ccli.com/songs/<number>`), so you can check that the title matches CCLI. Commas and capitals may differ.
 - Copyright and author are filled in. *(must)*
-- Noise from CCLI is removed from the copyright text: spaces at the start or end, a duplicated "©" or "Copyright", and "Resterende deel is niet aangesloten". *(fix)*
+- Noise from CCLI is removed from the copyright text: spaces at the start or end, a duplicated "©" or "Copyright", and "Resterende deel is niet aangesloten" or its English version "Remaining portion is unaffiliated". *(fix)*
 - A copyright split into "Words: …" and "Music: …" is highlighted, so a person can simplify it.
 - Opwekking songs (also Kids and Tieners) show a reminder: take the lead sheet, lyrics and tempo from Opwekking, not CCLI.
 
@@ -41,7 +41,7 @@ Mainly worship leaders and song admins. Admins know most rules but forget the sm
 ## Sequence rules
 
 - Every item in the sequence exists as a header in the lyrics, and every header is used in the sequence. *(must)*
-- If the sheet music has an intro, instrumental or outro, it is in both the lyrics and the sequence.
+- If the sheet music has an intro, instrumental or outro, it is in both the lyrics and the sequence. Only a person can read the sheet music, so the panel shows a hint when the lyrics have no intro, instrumental or outro.
 
 ## Lyrics rules
 
