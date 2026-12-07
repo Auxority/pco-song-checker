@@ -1,11 +1,10 @@
 import css from './panel.css';
 import type { Request } from './background.ts';
 import { pageFromUrl } from './page.ts';
-import { checkSong } from './rules/check.ts';
+import { checkSong, summarize } from './rules/check.ts';
 import type { Finding, Song, Status } from './rules/types.ts';
 
 type Response = { song?: Song; signedOut?: true; error?: string };
-type Group = { title: string; findings: Finding[] };
 
 const msg = (name: string, subs?: string[]) => chrome.i18n.getMessage(name, subs);
 const ask = (req: Request): Promise<Response> => chrome.runtime.sendMessage(req).catch((e: unknown) => ({ error: String(e) }));
@@ -49,12 +48,6 @@ function setButton(status: Status | null, label: string) {
   button.replaceChildren(...(status ? [dot(status)] : []), label, caret);
 }
 
-function groups(song: Song): Group[] {
-  const report = checkSong(song);
-  const arrangements = report.arrangements.filter((a) => !page?.arrangementId || a.id === page.arrangementId);
-  return [{ title: msg('checkSong'), findings: report.song }, ...arrangements.map((a) => ({ title: a.name, findings: a.findings }))];
-}
-
 function findingRow(f: Finding) {
   const count = f.details && f.details.length > 1 ? ` (${f.details.length})` : '';
   const more = el('div', { className: 'more' }, msg(f.rule));
@@ -64,15 +57,16 @@ function findingRow(f: Finding) {
 
 function render() {
   const footer = el('div', { className: 'footer' }, el('button', { type: 'button', textContent: msg('checkAgain'), onclick: () => load() }));
-  if (!state) return setButton(null, msg('checkLoading'));
-  if (state.signedOut) return setButton(null, msg('checkSignIn'));
+  if (!state || state.signedOut) {
+    menu.replaceChildren(); // no findings of the previous song while this one loads
+    return setButton(null, msg(state ? 'checkSignIn' : 'checkLoading'));
+  }
   if (!state.song) {
     setButton(null, msg('checkFailed'));
     return menu.replaceChildren(el('p', { className: 'error', textContent: msg('checkError', [state.error ?? 'no answer']) }), footer);
   }
-  const shown = groups(state.song);
-  const open = shown.flatMap((g) => g.findings);
-  const errors = open.filter((f) => f.status === 'error').length, warnings = open.filter((f) => f.status === 'warning').length;
+  const { song, arrangements, errors, warnings } = summarize(checkSong(state.song), page?.arrangementId);
+  const shown = [{ title: msg('checkSong'), findings: song }, ...arrangements.map((a) => ({ title: a.name, findings: a.findings }))];
   const label = [errors && msg('checkMust', [String(errors)]), warnings && msg('checkShould', [String(warnings)])].filter(Boolean).join(' · ');
   setButton(errors ? 'error' : warnings ? 'warning' : 'pass', label || msg('checkAllGood'));
   if (state.song.ccliNumber) footer.append(el('a', { href: `https://songselect.ccli.com/songs/${state.song.ccliNumber}`, target: '_blank', rel: 'noopener', textContent: msg('checkSongSelect') }));
@@ -103,10 +97,9 @@ button.addEventListener('click', async () => {
   button.disabled = true;
   const res = await ask({ type: 'signIn' });
   button.disabled = false;
-  if (res.error) {
-    state = res;
-    render();
-  } else load();
+  // A closed sign-in window is an error too; stay signed out and keep the reason in the tooltip.
+  button.title = res.error ? msg('signInFailed', [res.error]) : '';
+  if (!res.error) load();
 });
 document.addEventListener('click', (e) => { if (!e.composedPath().includes(host)) toggle(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
@@ -116,8 +109,12 @@ let lastUrl = '';
 function update() {
   if (location.href === lastUrl && host.isConnected) return; // turbo:load also fires for the first page
   lastUrl = location.href;
+  const songId = page?.songId;
   page = pageFromUrl(location.href);
-  if (!page) return host.remove();
+  if (!page) {
+    state = null; // reload after a visit elsewhere, such as the lyrics editor
+    return host.remove();
+  }
   // Next to PCS's Actions button; without that header, a floating button. Turbo swaps the body, so place it again on every page.
   const actions = document.querySelector('.tds-page-header__actions');
   host.classList.toggle('floating', !actions);
@@ -128,7 +125,9 @@ function update() {
   }
   else document.documentElement.append(host);
   toggle(false);
-  load();
+  // Song and arrangement pages of one song share the loaded data; each load costs 3 + 4 per arrangement API calls.
+  if (page.songId === songId && state?.song) render();
+  else load();
 }
 
 update();

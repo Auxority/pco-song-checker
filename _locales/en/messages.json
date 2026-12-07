@@ -22,6 +22,14 @@
       }
     }
   },
+  "signInFailed": {
+    "message": "Sign-in didn't finish: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "checkMust": {
     "message": "$COUNT$ must",
     "placeholders": {
