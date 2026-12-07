@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lyricsRules } from './lyrics.ts';
+import { lyricsOf, lyricsRules } from './lyrics.ts';
 import { defaults } from './settings.ts';
 import { amazingGrace } from './fixtures/amazing-grace.ts';
 import type { Finding, Song } from './types.ts';
@@ -92,4 +92,14 @@ test('mixed line endings: CRLF lines with LF LF between blocks', () => {
   assert.equal(byRule.ruleHeaderRepeated, 'pass');
   assert.equal(byRule.ruleBlockLines, 'pass');
   assert.equal(status(chart.replace('\n\nVERSE 2', '\n\n\r\nVERSE 2'), 'ruleEmptyLines'), 'warning');
+});
+
+test('lyricsOf removes chords and leaves out lines of only chords', () => {
+  assert.deepEqual(lyricsOf(['[|] [Bb]    [Gm]    (2/4)[|]', '(1.)   [Gm]I am a [F]child', '[Gm]  You split the [F]sea', '(1.)', '', 'no chords here']), ['(1.) I am a child', 'You split the sea', '(1.)', '', 'no chords here']);
+});
+
+test('block size and line length are measured without chords', () => {
+  const chart = "VERSE 1\n[|] [Gm]    [F]     [|] [Bb]    [Eb]    [|] [Gm]    [F]     [|]\nI'm no [Eb]longer a [F]slave to [Bb]fear to[Gm]day\ntwo\nthree\nfour";
+  assert.equal(status(chart, 'ruleBlockLines'), 'pass');
+  assert.equal(status(chart, 'ruleLineLength'), 'pass');
 });

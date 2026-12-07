@@ -36,3 +36,9 @@ test('repeat markers, directions and canon dashes', () => {
   assert.equal(status('VERSE\n(1) - [C]Heer', 'ruleCanonDash'), 'warning');
   assert.equal(status('VERSE\n(1) . [C]Heer', 'ruleCanonDash'), 'pass');
 });
+
+test('bar marks and time signatures belong to a chord line', () => {
+  const chart = 'INTRO\n[|] [Bb]    [Gm]    [|] [Eb]    [Cm7]    (2/4)[|]\n[|] [Fsus]   (4/4)[|] [Bb]   [|]\n\nVERSE 1\nIn de [Bb]kerstnacht';
+  assert.equal(status(chart, 'ruleChordSections'), 'pass');
+  assert.equal(status(chart, 'ruleChordBrackets'), 'pass');
+});

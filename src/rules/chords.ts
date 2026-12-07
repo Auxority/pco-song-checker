@@ -3,8 +3,9 @@ import type { Settings } from './settings.ts';
 import type { Arrangement, Finding } from './types.ts';
 
 const chord = /^[A-G][#b]?(?:maj|min|m|dim|aug|sus|add)?\d*(?:\/[A-G][#b]?)?$/;
-const tokens = (line: string) => line.trim().split(/\s+/);
-const isChordLine = (line: string) => !blank(line) && tokens(line).every((t) => chord.test(t.replace(/^\[(.*)\]$/, '$1')));
+// Bar marks "[|]" and time signatures "(4/4)" sit between the chords, as SongSelect writes them.
+const tokens = (line: string) => line.replace(/\[\|\]|\(\d+\/\d+\)/g, ' ').trim().split(/\s+/);
+const isChordLine = (line: string) => tokens(line)[0] !== '' && tokens(line).every((t) => chord.test(t.replace(/^\[(.*)\]$/, '$1')));
 const isBracketed = (line: string) => tokens(line).every((t) => /^\[.*\]$/.test(t));
 
 const repeatMarker = /\(\s*[x×]\s*\d+\s*\)|\(\s*\d+\s*[x×]\s*\)|(?<!\p{L})\d+\s*[x×](?!\p{L})|(?<!\p{L})[x×]\s*\d+(?!\p{L})/giu;

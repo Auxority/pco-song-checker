@@ -1,4 +1,4 @@
-import { blocksOf, sectionsOf } from './lyrics.ts';
+import { blocksOf, lyricsOf, sectionsOf } from './lyrics.ts';
 import type { Settings } from './settings.ts';
 import type { Arrangement, Finding, Song } from './types.ts';
 
@@ -10,7 +10,7 @@ const distinctMatches = (lines: string[], words: string[]) => [...new Set(lines.
 const info = (rule: string, details: string[]): Finding => (details.length ? { rule, status: 'info', details } : { rule, status: 'pass' });
 
 export function capitalRules(a: Arrangement, song: Song, settings: Settings): Finding[] {
-  const sections = sectionsOf(a.chordChart.split(/\r?\n/), settings);
+  const sections = sectionsOf(a.chordChart.split(/\r?\n/), settings).map((s) => ({ ...s, lines: lyricsOf(s.lines) }));
   const lines = sections.flatMap((s) => s.lines);
 
   const misspelled = distinctMatches(lines, settings.divineNames).filter((m) => !settings.divineNames.includes(m));
