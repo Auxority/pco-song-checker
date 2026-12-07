@@ -1,13 +1,11 @@
 import css from './panel.css';
-import type { Request } from './background.ts';
+import type { Reply, Request } from './background.ts';
 import { pageFromUrl } from './page.ts';
 import { checkSong, summarize } from './rules/check.ts';
-import type { Finding, Song, Status } from './rules/types.ts';
-
-type Response = { song?: Song; signedOut?: true; error?: string };
+import type { Finding, Status } from './rules/types.ts';
 
 const msg = (name: string, subs?: string[]) => chrome.i18n.getMessage(name, subs);
-const ask = (req: Request): Promise<Response> => chrome.runtime.sendMessage(req).catch((e: unknown) => ({ error: String(e) }));
+const ask = (req: Request): Promise<Reply> => chrome.runtime.sendMessage(req).catch((e: unknown) => ({ error: String(e) }));
 const colors: Record<Status, string> = { error: '#c62828', warning: '#e07a00', info: '#9aa0a6', pass: '#2e7d32' };
 const statusText: Record<Status, string> = { error: 'statusError', warning: 'statusWarning', info: 'statusInfo', pass: '' };
 
@@ -39,7 +37,7 @@ host.append(button);
 const menu = el('div', { className: 'menu', hidden: true });
 root.append(el('style', { textContent: css }), el('slot'), menu);
 
-let state: Response | null = null;
+let state: Reply | null = null; // null while loading
 let page = pageFromUrl(location.href);
 
 function setButton(status: Status | null, label: string) {
@@ -57,13 +55,13 @@ function findingRow(f: Finding) {
 
 function render() {
   const footer = el('div', { className: 'footer' }, el('button', { type: 'button', textContent: msg('checkAgain'), onclick: () => load() }));
-  if (!state || state.signedOut) {
+  if (!state || 'signedOut' in state) {
     menu.replaceChildren(); // no findings of the previous song while this one loads
     return setButton(null, msg(state ? 'checkSignIn' : 'checkLoading'));
   }
-  if (!state.song) {
+  if (!('song' in state)) {
     setButton(null, msg('checkFailed'));
-    return menu.replaceChildren(el('p', { className: 'error', textContent: msg('checkError', [state.error ?? 'no answer']) }), footer);
+    return menu.replaceChildren(el('p', { className: 'error', textContent: msg('checkError', ['error' in state ? state.error : 'no answer']) }), footer);
   }
   const { song, arrangements, errors, warnings } = summarize(checkSong(state.song), page?.arrangementId);
   const shown = [{ title: msg('checkSong'), findings: song }, ...arrangements.map((a) => ({ title: a.name, findings: a.findings }))];
@@ -78,7 +76,8 @@ function render() {
 }
 
 async function load() {
-  const songId = page!.songId;
+  const songId = page?.songId;
+  if (!songId) return;
   state = null;
   render();
   const res = await ask({ type: 'loadSong', songId });
@@ -93,13 +92,13 @@ function toggle(open = menu.hidden) {
 }
 
 button.addEventListener('click', async () => {
-  if (!state?.signedOut) return toggle();
+  if (!state || !('signedOut' in state)) return toggle();
   button.disabled = true;
   const res = await ask({ type: 'signIn' });
   button.disabled = false;
   // A closed sign-in window is an error too; stay signed out and keep the reason in the tooltip.
-  button.title = res.error ? msg('signInFailed', [res.error]) : '';
-  if (!res.error) load();
+  button.title = 'error' in res ? msg('signInFailed', [res.error]) : '';
+  if (!('error' in res)) load();
 });
 document.addEventListener('click', (e) => { if (!e.composedPath().includes(host)) toggle(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
@@ -126,7 +125,7 @@ function update() {
   else document.documentElement.append(host);
   toggle(false);
   // Song and arrangement pages of one song share the loaded data; each load costs 3 + 4 per arrangement API calls.
-  if (page.songId === songId && state?.song) render();
+  if (page.songId === songId && state && 'song' in state) render();
   else load();
 }
 
