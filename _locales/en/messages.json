@@ -31,7 +31,7 @@
     }
   },
   "checkMust": {
-    "message": "$COUNT$ must",
+    "message": "$COUNT$ must fix",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -39,7 +39,7 @@
     }
   },
   "checkShould": {
-    "message": "$COUNT$ should",
+    "message": "$COUNT$ should fix",
     "placeholders": {
       "count": {
         "content": "$1"
