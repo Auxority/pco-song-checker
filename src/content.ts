@@ -3,9 +3,13 @@ import { pageFromUrl } from './page.ts';
 
 const host = document.createElement('pco-song-checker');
 const root = host.attachShadow({ mode: 'open' });
-root.innerHTML = `<style>${css}</style><aside><h2></h2><p></p></aside>`;
-root.querySelector('h2')!.textContent = chrome.i18n.getMessage('panelTitle');
-root.querySelector('p')!.textContent = chrome.i18n.getMessage('panelEmpty');
+const style = document.createElement('style');
+style.textContent = css;
+const aside = document.createElement('aside');
+aside.append(document.createElement('h2'), document.createElement('p'));
+aside.querySelector('h2')!.textContent = chrome.i18n.getMessage('panelTitle');
+aside.querySelector('p')!.textContent = chrome.i18n.getMessage('panelEmpty');
+root.append(style, aside);
 
 function update() {
   if (!pageFromUrl(location.href)) return host.remove();
