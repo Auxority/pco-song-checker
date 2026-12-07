@@ -1,0 +1,19 @@
+# PCO Song Checker
+
+Chrome and Firefox extension that checks Planning Center Services songs against De Fontein's rules. REQUIREMENTS.md is the spec.
+
+## Rules
+- No runtime dependencies, and no Vite or frameworks: the build stays a short esbuild script.
+- `src/rules/` stays free of browser APIs, so a Google Apps Script can reuse it later.
+- Every user-facing text goes in `_locales/en/messages.json`.
+- Every rule gets a test.
+- The extension never blocks or delays saving in PCS.
+
+## PCS pitfalls
+- PCS navigates with Turbo: the body is swapped without a page load, so re-check on `turbo:load`.
+- A header followed by a blank line is an intentional empty slide in ProPresenter. Never "fix" it.
+
+## Way of working
+- One branch and PR per change. No plans or notes in the repo.
+- Test in Firefox (the main browser) and Chromium before opening a PR.
+- Read at most one or two named songs from PCS. Ask before scanning the library.
