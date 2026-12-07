@@ -1,8 +1,9 @@
 import css from './panel.css';
 import type { Reply, Request } from './background.ts';
+import { clearMarks, selectMark, showMarks } from './marks.ts';
 import { pageFromUrl } from './page.ts';
 import { checkSong, summarize } from './rules/check.ts';
-import type { Finding, Status } from './rules/types.ts';
+import type { Finding, Song, Status } from './rules/types.ts';
 
 const msg = (name: string, subs?: string[]) => chrome.i18n.getMessage(name, subs);
 const ask = (req: Request): Promise<Reply> => chrome.runtime.sendMessage(req).catch((e: unknown) => ({ error: String(e) }));
@@ -46,32 +47,64 @@ function setButton(status: Status | null, label: string) {
   button.replaceChildren(...(status ? [dot(status)] : []), label, caret);
 }
 
+// Which mark of each rule a click in the menu selected last, so the next click moves on to the next one.
+const picked = new Map<string, number>();
+
 function findingRow(f: Finding) {
   const count = f.details && f.details.length > 1 ? ` (${f.details.length})` : '';
   const more = el('div', { className: 'more' }, msg(f.rule));
   if (f.details?.length) more.append(el('ul', {}, ...f.details.map((d) => el('li', { textContent: d }))));
-  return el('details', {}, el('summary', {}, dot(f.status), msg(`${f.rule}Title`) + count), more);
+  const summary = el('summary', {}, dot(f.status), msg(`${f.rule}Title`) + count);
+  const marks = page?.editor ? f.marks ?? [] : [];
+  if (marks.length) summary.addEventListener('click', () => {
+    const next = ((picked.get(f.rule) ?? -1) + 1) % marks.length;
+    picked.set(f.rule, next);
+    selectMark(marks[next]!);
+  });
+  return el('details', {}, summary, more);
+}
+
+const editorText = () => document.querySelector<HTMLTextAreaElement>('textarea#arrangement_chord_chart');
+
+// In the editor the lyrics and the original key are checked as they are on screen, before PCS has saved them.
+function asOnScreen(song: Song): Song {
+  const text = editorText();
+  const key = document.querySelector<HTMLSelectElement>('select[name="arrangement[chord_chart_key]"]');
+  if (!page?.editor || !text) return song;
+  return { ...song, arrangements: song.arrangements.map((a) => (a.id === page?.arrangementId ? { ...a, chordChart: text.value, chordChartKey: key?.value ?? a.chordChartKey } : a)) };
 }
 
 function render() {
   const footer = el('div', { className: 'footer' }, el('button', { type: 'button', textContent: msg('checkAgain'), onclick: () => load() }));
+  if (!host.isConnected) place(); // PCS's editor header is rendered by React, which may drop the button
   if (!state || 'signedOut' in state) {
+    clearMarks();
     menu.replaceChildren(); // no findings of the previous song while this one loads
     return setButton(null, msg(state ? 'checkSignIn' : 'checkLoading'));
   }
   if (!('song' in state)) {
+    clearMarks();
     setButton(null, msg('checkFailed'));
     return menu.replaceChildren(el('p', { className: 'error', textContent: msg('checkError', ['error' in state ? state.error : 'no answer']) }), footer);
   }
-  const { song, arrangements, errors, warnings } = summarize(checkSong(state.song), page?.arrangementId);
-  const shown = [{ title: msg('checkSong'), findings: song }, ...arrangements.map((a) => ({ title: a.name, findings: a.findings }))];
+  const { song, arrangements, errors, warnings } = summarize(checkSong(asOnScreen(state.song)), page?.arrangementId);
+  const inLyrics = (f: Finding) => !!f.marks?.length;
+  const text = page?.editor ? editorText() : null;
+  const marked = text ? arrangements.flatMap((a) => a.findings.filter(inLyrics)) : [];
+  if (text) showMarks(text, marked, (f) => ({ title: msg(`${f.rule}Title`), text: msg(f.rule) }));
+  else clearMarks();
+  const shown = [
+    ...(text ? [{ title: msg('checkInLyrics'), findings: marked }] : []),
+    { title: msg('checkSong'), findings: song },
+    ...arrangements.map((a) => ({ title: a.name, findings: text ? a.findings.filter((f) => !inLyrics(f)) : a.findings })),
+  ];
   const label = [errors && msg('checkMust', [String(errors)]), warnings && msg('checkShould', [String(warnings)])].filter(Boolean).join(' · ');
   setButton(errors ? 'error' : warnings ? 'warning' : 'pass', label || msg('checkAllGood'));
   if (state.song.ccliNumber) footer.append(el('a', { href: `https://songselect.ccli.com/songs/${state.song.ccliNumber}`, target: '_blank', rel: 'noopener', textContent: msg('checkSongSelect') }));
   menu.replaceChildren(...shown.flatMap((g) => [
     el('h3', { textContent: g.title }),
     ...g.findings.filter((f) => f.status !== 'pass').map(findingRow),
-    el('p', { className: 'passed', textContent: '✓ ' + msg('checkPassed', [String(g.findings.filter((f) => f.status === 'pass').length)]) }),
+    ...(g.findings.some((f) => f.status === 'pass') ? [el('p', { className: 'passed', textContent: '✓ ' + msg('checkPassed', [String(g.findings.filter((f) => f.status === 'pass').length)]) })] : []),
   ]), footer);
 }
 
@@ -103,34 +136,57 @@ button.addEventListener('click', async () => {
 document.addEventListener('click', (e) => { if (!e.composedPath().includes(host)) toggle(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
 
-let lastUrl = '';
-
-function update() {
-  if (location.href === lastUrl && host.isConnected) return; // turbo:load also fires for the first page
-  lastUrl = location.href;
-  const songId = page?.songId;
-  page = pageFromUrl(location.href);
-  if (!page) {
-    state = null; // reload after a visit elsewhere, such as the lyrics editor
-    return host.remove();
-  }
-  // Next to PCS's Actions button; viewers get no Actions, so then at the right of the title bar; without a header, floating.
-  // Turbo swaps the body, so place it again on every page.
+// Next to PCS's Actions button; viewers get no Actions, so then at the right of the title bar.
+// In the editor, left of "Create PDFs", found through the Back link to the arrangement. Without a header, floating.
+function place() {
   const actions = document.querySelector('.tds-page-header__actions');
   const titleBar = document.querySelector('.tds-page-header__title-bar');
-  host.classList.toggle('floating', !actions && !titleBar);
-  if (actions) {
+  const editorBar = page?.editor ? document.querySelector(`a[href="/songs/${page.songId}/arrangements/${page.arrangementId}"]`)?.nextElementSibling : null;
+  host.classList.toggle('floating', !actions && !titleBar && !editorBar);
+  host.classList.toggle('pcsc-editor', !!editorBar);
+  if (editorBar) editorBar.prepend(host);
+  else if (actions) {
     actions.prepend(host);
     // PCS's Actions wrapper is 100% wide, so with wrapping on it would drop below our button.
     (actions as HTMLElement).style.flexWrap = 'nowrap';
   }
   else if (titleBar) titleBar.append(host);
   else document.documentElement.append(host);
+}
+
+let lastUrl = '';
+
+function update() {
+  if (location.href === lastUrl && host.isConnected) return; // turbo:load also fires for the first page
+  lastUrl = location.href;
+  const songId = page?.songId;
+  const leftEditor = page?.editor;
+  page = pageFromUrl(location.href);
+  picked.clear();
+  if (!page) {
+    state = null;
+    clearMarks();
+    return host.remove();
+  }
+  // Turbo swaps the body, so place it again on every page.
+  place();
   toggle(false);
-  // Song and arrangement pages of one song share the loaded data; each load costs 3 + 4 per arrangement API calls.
-  if (page.songId === songId && state && 'song' in state) render();
+  // Song and arrangement pages of one song share the loaded data; each load costs 4 + 4 per arrangement API calls.
+  // After the editor the lyrics have changed, so then it loads again.
+  if (page.songId === songId && state && 'song' in state && !leftEditor) render();
   else load();
 }
+
+// Checks again shortly after typing stops; reading the text never changes it, so saving is untouched.
+let typing = 0;
+document.addEventListener('input', (e) => {
+  if (!page?.editor || (e.target as Element).id !== 'arrangement_chord_chart') return;
+  clearTimeout(typing);
+  typing = setTimeout(render, 500);
+});
+document.addEventListener('change', (e) => {
+  if (page?.editor && (e.target as Element).matches('select[name="arrangement[chord_chart_key]"]')) render();
+});
 
 update();
 document.addEventListener('turbo:load', update);

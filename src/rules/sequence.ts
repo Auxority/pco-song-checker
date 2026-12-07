@@ -1,4 +1,5 @@
 import type { Settings } from './settings.ts';
+import { lineMark, linesOf } from './lyrics.ts';
 import type { Arrangement, Finding } from './types.ts';
 
 // The PCS sequence editor writes "Pre-Chorus" and "Verse 1"; the lyrics may say "PRECHORUS" and "VERSE 1".
@@ -26,9 +27,9 @@ export function sequenceRules(a: Arrangement, settings: Settings): Finding[] {
   if (a.sequence.length === 0) return hint;
   const inLyrics = new Set(headers.map(normalize));
   const inSequence = new Set(a.sequence.map(normalize));
-  const details = [
-    ...new Set(a.sequence.filter((item) => !inLyrics.has(normalize(item)))),
-    ...headers.filter((header) => !inSequence.has(normalize(header))),
-  ];
-  return [...hint, details.length ? { rule: 'ruleSequenceHeaders', status: 'error', details } : { rule: 'ruleSequenceHeaders', status: 'pass' }];
+  const unused = headers.filter((header) => !inSequence.has(normalize(header)));
+  const details = [...new Set(a.sequence.filter((item) => !inLyrics.has(normalize(item)))), ...unused];
+  // Only headers have a place in the lyrics; a sequence item without a header has nothing to mark.
+  const marks = linesOf(a.chordChart).filter((l) => unused.includes(l.text.trim())).map((l) => lineMark(l.n, l.text));
+  return [...hint, details.length ? { rule: 'ruleSequenceHeaders', status: 'error', details, marks } : { rule: 'ruleSequenceHeaders', status: 'pass' }];
 }

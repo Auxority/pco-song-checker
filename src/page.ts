@@ -1,7 +1,7 @@
-export type Page = { songId: string; arrangementId?: string };
+export type Page = { songId: string; arrangementId?: string; editor: boolean };
 
-// The song page and the arrangement page; the lyrics editor and other pages get no panel.
+// The song page, the arrangement page and its lyrics & chords editor; other pages get no button.
 export function pageFromUrl(url: string): Page | null {
-  const m = new URL(url).pathname.match(/^\/songs\/(\d+)(?:\/arrangements\/(\d+))?\/?$/);
-  return m ? { songId: m[1]!, arrangementId: m[2] } : null;
+  const m = new URL(url).pathname.match(/^\/songs\/(\d+)(?:\/arrangements\/(\d+)(\/chord_chart\/edit)?)?\/?$/);
+  return m ? { songId: m[1]!, arrangementId: m[2], editor: m[3] !== undefined } : null;
 }
