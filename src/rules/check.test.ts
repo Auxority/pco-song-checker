@@ -25,6 +25,17 @@ test('Amazing Grace as it is in PCS', () => {
     ruleSequence: 'pass',
     ruleSheetMusicSections: 'info',
     ruleSequenceHeaders: 'pass',
+    ruleLyricsNotEmpty: 'pass',
+    ruleHeadersPresent: 'pass',
+    ruleHeaderLabels: 'pass',
+    ruleHeaderRepeated: 'pass',
+    ruleHeaderSingleNumber: 'pass',
+    ruleDuplicateSections: 'pass',
+    ruleBlockLines: 'error',
+    ruleLineLength: 'pass',
+    ruleTrailingSpaces: 'pass',
+    ruleEmptyLines: 'pass',
+    ruleSpecialCharacters: 'pass',
     ruleControleDone: 'pass',
   });
 });
@@ -34,8 +45,9 @@ test('Controle is not Done while errors are open', () => {
   const done = (song: Song) => checkSong(song).arrangements[0]!.findings.find((f) => f.rule === 'ruleControleDone')!.status;
   assert.equal(done({ ...amazingGrace, arrangements: [arrangement] }), 'error');
   const fixed = { ...arrangement, keys: [{ name: 'Origineel', startingKey: 'G', startingMinor: false, attachments: amazingGrace.arrangements[0]!.keys[0]!.attachments }] };
-  assert.equal(done({ ...amazingGrace, arrangements: [fixed] }), 'pass');
-  assert.equal(done({ ...amazingGrace, ccliNumber: null, arrangements: [fixed] }), 'error');
+  // As a Dutch song its 4-line blocks are fine, so no errors are left.
+  assert.equal(done({ ...amazingGrace, taal: 'Nederlands', arrangements: [fixed] }), 'pass');
+  assert.equal(done({ ...amazingGrace, taal: 'Nederlands', ccliNumber: null, arrangements: [fixed] }), 'error');
 });
 
 test('every rule has a message', () => {

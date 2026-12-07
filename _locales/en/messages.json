@@ -59,6 +59,39 @@
   "ruleSequenceHeaders": {
     "message": "Every item in the sequence is a header in the lyrics, and every header is used in the sequence."
   },
+  "ruleLyricsNotEmpty": {
+    "message": "The lyrics are not empty."
+  },
+  "ruleHeadersPresent": {
+    "message": "The lyrics have headers. Only a person knows how the song is built, so add them by hand."
+  },
+  "ruleHeaderLabels": {
+    "message": "Headers use the section labels of the PCS sequence editor, in English and in capitals: VERSE, CHORUS, BRIDGE, …"
+  },
+  "ruleHeaderRepeated": {
+    "message": "A header that occurs more than once has a number: VERSE 1, VERSE 2, …"
+  },
+  "ruleHeaderSingleNumber": {
+    "message": "A header that occurs once has no number. Change the sequence item too."
+  },
+  "ruleDuplicateSections": {
+    "message": "Two sections with the same lyrics have different headers. Check whether that is right."
+  },
+  "ruleBlockLines": {
+    "message": "A block has at most 4 lines in Dutch songs and 2 in other languages, because ProPresenter shows the translation underneath. Split it by hand, the way it is sung."
+  },
+  "ruleLineLength": {
+    "message": "A line has at most 44 characters. In a block that already has the most lines, a longer line pushes the last line off the slide."
+  },
+  "ruleTrailingSpaces": {
+    "message": "Lines have no spaces at the end."
+  },
+  "ruleEmptyLines": {
+    "message": "There are no empty lines in a row."
+  },
+  "ruleSpecialCharacters": {
+    "message": "The lyrics have no curly quotes, tabs, non-breaking spaces or emoji."
+  },
   "ruleControleDone": {
     "message": "Controle isn't \"Done\" while errors are still open."
   }
