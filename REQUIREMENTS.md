@@ -1,0 +1,95 @@
+# Song checker for Planning Center Services — requirements
+
+A browser extension that helps people add songs to Planning Center Services (PCS) the way De Fontein needs them. It checks a song and its arrangements against our rules and shows what is missing or wrong, so ProPresenter, Music Stand and the band get clean songs.
+
+It follows up the old [SongSelect importer](https://github.com/De-Fontein/ccli-songselect-to-planning-center-extension), which imported ChordPro, lead sheets and vocal sheets. PCS now imports ChordPro from SongSelect itself; lead and vocal sheets are still uploaded by hand. This extension doesn't import anything: it checks the result.
+
+## Who uses it
+
+Mainly worship leaders and song admins. Admins know most rules but forget the small ones; worship leaders add songs less often and don't know them all. So every finding explains the rule in one plain sentence.
+
+## How it works
+
+- Chrome and Firefox extension.
+- Reads songs and arrangements through the PCO API, signing in with OAuth (PKCE, its own "Public" app).
+- Shows a panel on the song page and the arrangement page that lists every rule as passed, warning (orange, *should*) or error (red, *must*).
+- Highlights problems inline in the lyrics & chords editor, with a fix button where a fix is safe.
+- Never blocks saving. Admins catch what slips through with the Controle tag.
+- English only, with all texts in `_locales/en/messages.json` so other languages can be added later.
+- The rules live in one plain TypeScript module (song data in, findings out), so a later Google Apps Script can reuse them.
+
+## Song rules
+
+- The CCLI number is filled in. *(must)* Songs with Bundel "Eigen" or "Publiek domein" are exempt, but then the author must be named.
+- The panel links to the song on SongSelect (`songselect.ccli.com/songs/<number>`), so you can check that the title matches CCLI. Commas and capitals may differ.
+- Copyright and author are filled in. *(must)* A duplicated "©" or "Copyright" in the copyright text is removed. *(fix)*
+- Opwekking songs (also Kids and Tieners) show a reminder: take the lead sheet, lyrics and tempo from Opwekking, not CCLI.
+
+## Arrangement rules
+
+- The arrangement has a name, and it isn't "Default". *(must)*
+- For Opwekking, Opwekking Kids, Opwekking Tieners, Sela, Elly & Rikkert and Johannes de Heer, the arrangement has exactly the Bundel's name. *(should)*
+- Controle isn't "Done" while errors are still open. *(must)*
+- There is at least one key. *(must)* One key is called "Original" and matches the chord chart key. *(should)*
+- BPM is filled in and above 0, and the time signature is filled in. *(must)*
+- There is a YouTube link or an mp3. Spotify doesn't count, because Music Stand can't play it. *(must)*
+- There is at least one PDF (lead sheet or sheet music). *(must)*
+- There is a sequence. *(must)*
+
+## Sequence rules
+
+- Every item in the sequence exists as a header in the lyrics, and every header is used in the sequence. *(must)*
+- If the sheet music has an intro, instrumental or outro, it is in both the lyrics and the sequence.
+
+## Lyrics rules
+
+The lyrics are not empty. *(must)*
+
+**Headers**
+
+- Headers come from the section labels PCS uses in its sequence editor, with or without a number: VERSE, PRECHORUS, CHORUS, POST-CHORUS, BRIDGE, BREAKDOWN, INTRO, INSTRUMENTAL, INTERLUDE, TURNAROUND, VAMP, TAG, OUTRO, ENDING. *(must)*
+- A song without any headers is an error. *(must)* Only a person knows how the song is built.
+- The "Fix headers" button runs, in this order:
+  1. Translate Dutch headers to English (Couplet → VERSE, Refrein → CHORUS, …).
+  2. Make headers uppercase.
+  3. Number repeated headers (VERSE 1, VERSE 2, …).
+  4. Drop the number when a section occurs once (VERSE 1 → VERSE). The panel then points to the sequence item that has to change.
+- Two sections with identical lyrics under different headers are highlighted, not merged.
+- A header followed by a blank line is an intentional empty slide in ProPresenter. That is never "fixed".
+
+**Layout**
+
+A block is the lines between two blank lines, not counting the header. In ProPresenter each block becomes one slide, and it still belongs to the section above it.
+
+- A block has at most 4 lines for Dutch songs and 2 for other languages (Taal Engels or Overig), because ProPresenter shows the translation underneath. *(must)* Splitting is done by hand, since it depends on how the song is sung.
+- A line has at most 44 characters. *(should)* In a block that already has the maximum number of lines it's a *must*, because ProPresenter then wraps the line and the last line falls off the slide.
+- Trailing spaces are removed. *(fix)*
+- Several empty lines in a row become one. *(fix)*
+- Curly quotes, tabs, non-breaking spaces and emoji are replaced with plain characters. *(fix)*
+
+**Capitals**
+
+Capitals are the hardest thing to get right automatically, so most of this only highlights.
+
+- God, Heer, Jezus, Christus and Heilige Geest always start with a capital. *(fix)*
+- Pronouns that may refer to God are highlighted for a person to check: hij, zijn, u, uw, jij, jou, and He, His, You, Your, Lord in English songs.
+- Other names and titles for God (Rots, Vader, Koning, Lam, …) are highlighted the same way.
+- A line that starts with a capital in the middle of a sentence is highlighted.
+
+**Chords** (only when a song has chords; most of ours don't)
+
+- A line with only chords gets brackets: `C G Am` → `[C] [G] [Am]`. *(fix)*
+- An intro, instrumental or outro has a chord line and no lyrics.
+- Repeat markers like `(x2)` and `2x` are removed. *(fix)*
+- Directions like `(To Chorus)` are removed, using a fixed list so lyrics are never touched. *(fix)*
+- In canons, `(1) -` becomes `(1) .`. *(fix)*
+
+## Settings
+
+Only things that really differ, with De Fontein's values as defaults:
+
+- maximum lines per block, for Dutch and for other languages
+- maximum characters per line
+- the list of allowed headers
+- which Bundel maps to which arrangement name
+- the names and titles for God that get highlighted
