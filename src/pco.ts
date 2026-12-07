@@ -1,28 +1,35 @@
 import type { Arrangement, Attachment, Key, Song } from './rules/types.ts';
 
-type Resource = { id: string; type: string; attributes: Record<string, any>; relationships?: Record<string, { data: { id: string } | null }> };
+type Resource<A = Record<string, unknown>> = { id: string; type: string; attributes: A; relationships?: Record<string, { data: { id: string } | null }> };
 export type Doc = { data: Resource | Resource[]; included?: Resource[] };
+
+// PCO's documented attributes, so a misspelt field fails to compile. Trusted as given, not checked at runtime.
+type SongAttributes = { title: string; ccli_number: number | null; author: string | null; copyright: string | null };
+type ArrangementAttributes = { name: string; bpm: number | null; meter: string | null; sequence: string[]; chord_chart: string | null; chord_chart_key: string | null };
+type KeyAttributes = { name: string | null; starting_key: string; starting_minor: boolean };
+type AttachmentAttributes = { filename: string; pco_type: string; content_type: string | null };
+type NameAttributes = { name: string };
 // Fetches a path below /services/v2 and returns the JSON:API document.
 export type Get = (path: string) => Promise<Doc>;
 
-const list = (doc: Doc) => (Array.isArray(doc.data) ? doc.data : [doc.data]);
+const list = <A>(doc: Doc) => (Array.isArray(doc.data) ? doc.data : [doc.data]) as Resource<A>[];
 
 // The tag picked in each tag group, by group name ("Bundel", "Taal", "Controle").
 function tagsByGroup(doc: Doc): Map<string, string> {
-  const groups = new Map((doc.included ?? []).filter((r) => r.type === 'TagGroup').map((g) => [g.id, g.attributes.name as string]));
-  return new Map(list(doc).map((t) => [groups.get(t.relationships?.tag_group?.data?.id ?? '') ?? '', t.attributes.name as string]));
+  const groups = new Map((doc.included ?? []).filter((r) => r.type === 'TagGroup').map((g) => [g.id, (g as Resource<NameAttributes>).attributes.name]));
+  return new Map(list<NameAttributes>(doc).map((t) => [groups.get(t.relationships?.tag_group?.data?.id ?? '') ?? '', t.attributes.name]));
 }
 
-const attachment = (a: Resource): Attachment => ({ filename: a.attributes.filename, pcoType: a.attributes.pco_type, contentType: a.attributes.content_type });
+const attachment = (a: Resource<AttachmentAttributes>): Attachment => ({ filename: a.attributes.filename, pcoType: a.attributes.pco_type, contentType: a.attributes.content_type });
 
-async function loadArrangement(get: Get, songPath: string, a: Resource): Promise<Arrangement> {
+async function loadArrangement(get: Get, songPath: string, a: Resource<ArrangementAttributes>): Promise<Arrangement> {
   const path = `${songPath}/arrangements/${a.id}`;
   const [tags, keys, attachments] = await Promise.all([get(`${path}/tags?include=tag_group&per_page=100`), get(`${path}/keys?per_page=100`), get(`${path}/attachments?per_page=100`)]);
-  const loadedKeys: Key[] = await Promise.all(list(keys).map(async (k) => ({
+  const loadedKeys: Key[] = await Promise.all(list<KeyAttributes>(keys).map(async (k) => ({
     name: k.attributes.name,
     startingKey: k.attributes.starting_key,
     startingMinor: k.attributes.starting_minor,
-    attachments: list(await get(`${path}/keys/${k.id}/attachments?per_page=100`)).map(attachment),
+    attachments: list<AttachmentAttributes>(await get(`${path}/keys/${k.id}/attachments?per_page=100`)).map(attachment),
   })));
   const at = a.attributes;
   return {
@@ -35,7 +42,7 @@ async function loadArrangement(get: Get, songPath: string, a: Resource): Promise
     chordChartKey: at.chord_chart_key,
     controle: tagsByGroup(tags).get('Controle') ?? null,
     keys: loadedKeys,
-    attachments: list(attachments).map(attachment),
+    attachments: list<AttachmentAttributes>(attachments).map(attachment),
   };
 }
 
@@ -43,7 +50,7 @@ async function loadArrangement(get: Get, songPath: string, a: Resource): Promise
 export async function loadSong(get: Get, songId: string): Promise<Song> {
   const path = `/songs/${encodeURIComponent(songId)}`;
   const [song, tags, arrangements] = await Promise.all([get(path), get(`${path}/tags?include=tag_group&per_page=100`), get(`${path}/arrangements?per_page=100`)]);
-  const s = list(song)[0]!.attributes;
+  const s = list<SongAttributes>(song)[0]!.attributes;
   const groups = tagsByGroup(tags);
   return {
     id: songId,
@@ -53,6 +60,6 @@ export async function loadSong(get: Get, songId: string): Promise<Song> {
     copyright: s.copyright,
     bundel: groups.get('Bundel') ?? null,
     taal: groups.get('Taal') ?? null,
-    arrangements: await Promise.all(list(arrangements).map((a) => loadArrangement(get, path, a))),
+    arrangements: await Promise.all(list<ArrangementAttributes>(arrangements).map((a) => loadArrangement(get, path, a))),
   };
 }

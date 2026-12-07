@@ -1,12 +1,9 @@
 import css from './panel.css';
-import type { Request } from './background.ts';
+import type { Reply, Request } from './background.ts';
 import { pageFromUrl } from './page.ts';
-import type { Song } from './rules/types.ts';
-
-type Response = { song?: Song; signedOut?: true; error?: string; ok?: true };
 
 const msg = (name: string, subs?: string[]) => chrome.i18n.getMessage(name, subs);
-const ask = (req: Request): Promise<Response> => chrome.runtime.sendMessage(req).catch((e: unknown) => ({ error: String(e) }));
+const ask = (req: Request): Promise<Reply> => chrome.runtime.sendMessage(req).catch((e: unknown) => ({ error: String(e) }));
 
 const host = document.createElement('pco-song-checker');
 const root = host.attachShadow({ mode: 'open' });
@@ -23,24 +20,23 @@ root.append(style, aside);
 
 let songId: string | null = null;
 
-async function load() {
-  const id = songId!;
+async function load(id: string) {
   text.textContent = msg('panelLoading');
   signIn.hidden = true;
   const res = await ask({ type: 'loadSong', songId: id });
   if (id !== songId) return; // the user moved on to another song meanwhile
-  signIn.hidden = !res.signedOut;
-  text.textContent = res.signedOut ? msg('panelSignedOut')
-    : res.song ? msg('panelLoaded', [res.song.title, String(res.song.arrangements.length)])
-    : msg('panelError', [res.error ?? 'no answer']);
+  signIn.hidden = !('signedOut' in res);
+  text.textContent = 'signedOut' in res ? msg('panelSignedOut')
+    : 'song' in res ? msg('panelLoaded', [res.song.title, String(res.song.arrangements.length)])
+    : msg('panelError', ['error' in res ? res.error : 'no answer']);
 }
 
 signIn.addEventListener('click', async () => {
   signIn.disabled = true;
   const res = await ask({ type: 'signIn' });
   signIn.disabled = false;
-  if (res.error) text.textContent = msg('panelError', [res.error]);
-  else load();
+  if ('error' in res) text.textContent = msg('panelError', [res.error]);
+  else if (songId) load(songId);
 });
 
 function update() {
@@ -53,7 +49,7 @@ function update() {
   if (!host.isConnected) document.documentElement.append(host);
   if (page.songId !== songId) {
     songId = page.songId;
-    load();
+    load(songId);
   }
 }
 

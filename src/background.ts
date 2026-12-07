@@ -1,4 +1,5 @@
 import { loadSong, type Doc } from './pco.ts';
+import type { Song } from './rules/types.ts';
 import { challengeFor, randomString } from './pkce.ts';
 
 // A public OAuth app: PCO requires PKCE and issues no secret for it, so the client ID is not a secret.
@@ -7,6 +8,7 @@ const PCO = 'https://api.planningcenteronline.com';
 
 type Tokens = { access: string; refresh: string; expiresAt: number };
 export type Request = { type: 'signIn' } | { type: 'loadSong'; songId: string };
+export type Reply = { song: Song } | { signedOut: true } | { signedIn: true } | { error: string };
 
 class SignedOut extends Error {}
 
@@ -15,7 +17,11 @@ async function requestTokens(params: Record<string, string>): Promise<Tokens> {
   if (!r.ok) throw new Error(`token request (${params.grant_type}) failed: HTTP ${r.status}`);
   const j = await r.json();
   // A refresh answer may leave out the refresh token; then the old one stays valid.
-  const tokens = { access: j.access_token, refresh: j.refresh_token ?? params.refresh_token, expiresAt: Date.now() + j.expires_in * 1000 };
+  const refresh = j.refresh_token ?? params.refresh_token;
+  if (typeof j.access_token !== 'string' || typeof refresh !== 'string' || !Number.isFinite(j.expires_in)) {
+    throw new Error(`token request (${params.grant_type}) gave an incomplete answer`);
+  }
+  const tokens = { access: j.access_token, refresh, expiresAt: Date.now() + j.expires_in * 1000 };
   await chrome.storage.local.set({ tokens });
   return tokens;
 }
@@ -34,37 +40,41 @@ async function signIn(): Promise<void> {
   console.info('signed in');
 }
 
-// One refresh at a time: a song load makes parallel calls, and PCO may accept each refresh token only once.
-let refreshing: Promise<Tokens> | null = null;
+async function signOut(reason: string, cause?: unknown): Promise<never> {
+  console.warn(reason, cause ?? '');
+  await chrome.storage.local.remove('tokens');
+  throw new SignedOut();
+}
 
-export async function accessToken(): Promise<string> {
+async function readOrRefresh(): Promise<string> {
   const { tokens } = (await chrome.storage.local.get('tokens')) as { tokens?: Tokens };
   if (!tokens) throw new SignedOut();
   if (Date.now() < tokens.expiresAt - 60_000) return tokens.access;
-  refreshing ??= requestTokens({ grant_type: 'refresh_token', refresh_token: tokens.refresh })
-    .then((fresh) => { console.info('access token refreshed'); return fresh; })
-    .catch(async (e) => {
-      console.warn('refresh failed, so the user must sign in again:', e);
-      await chrome.storage.local.remove('tokens');
-      throw new SignedOut();
-    })
-    .finally(() => { refreshing = null; });
-  return (await refreshing).access;
+  try {
+    const fresh = await requestTokens({ grant_type: 'refresh_token', refresh_token: tokens.refresh });
+    console.info('access token refreshed');
+    return fresh.access;
+  } catch (e) {
+    return signOut('refresh failed, so the user must sign in again:', e);
+  }
+}
+
+// One lookup at a time, read included: a song load makes parallel calls, and PCO accepts each refresh token only once.
+let current: Promise<string> | null = null;
+
+export function accessToken(): Promise<string> {
+  return (current ??= readOrRefresh().finally(() => { current = null; }));
 }
 
 async function get(path: string): Promise<Doc> {
   const r = await fetch(`${PCO}/services/v2${path}`, { headers: { Authorization: `Bearer ${await accessToken()}` } });
-  if (r.status === 401) {
-    console.warn('API refused the access token; signing out');
-    await chrome.storage.local.remove('tokens');
-    throw new SignedOut();
-  }
+  if (r.status === 401) return signOut('API refused the access token; signing out');
   if (!r.ok) throw new Error(`PCO API ${path.split('?')[0]}: HTTP ${r.status}`);
   return r.json();
 }
 
-async function handle(req: Request) {
-  if (req.type === 'signIn') return signIn().then(() => ({ ok: true }));
+async function handle(req: Request): Promise<Reply> {
+  if (req.type === 'signIn') return signIn().then(() => ({ signedIn: true }));
   try {
     return { song: await loadSong(get, req.songId) };
   } catch (e) {

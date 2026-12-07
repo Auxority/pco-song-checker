@@ -5,13 +5,20 @@ import assert from 'node:assert/strict';
 let store: Record<string, unknown> = {};
 let refreshCalls = 0;
 let omitRefreshToken = false;
+let tokenAnswer: Record<string, unknown> = {};
+let readDelay = 0;
 const used = new Set<string>();
 
 Object.assign(globalThis, {
   chrome: {
     runtime: { onMessage: { addListener() {} } },
     storage: { local: {
-      get: async (key: string) => (key in store ? { [key]: store[key] } : {}),
+      // Reads the value at call time and answers after readDelay, like a slow storage read.
+      get: async (key: string) => {
+        const value = key in store ? { [key]: store[key] } : {};
+        await new Promise((r) => setTimeout(r, readDelay));
+        return value;
+      },
       set: async (items: Record<string, unknown>) => { Object.assign(store, items); },
       remove: async (key: string) => { delete store[key]; },
     } },
@@ -22,7 +29,7 @@ Object.assign(globalThis, {
     await new Promise((r) => setTimeout(r, 10));
     if (used.has(old)) return new Response('{"error":"invalid_grant"}', { status: 400 });
     used.add(old);
-    return Response.json({ access_token: `access-${refreshCalls}`, expires_in: 7200, ...(omitRefreshToken ? {} : { refresh_token: `refresh-${refreshCalls}` }) });
+    return Response.json({ access_token: `access-${refreshCalls}`, expires_in: 7200, ...(omitRefreshToken ? {} : { refresh_token: `refresh-${refreshCalls}` }), ...tokenAnswer });
   },
 });
 const { accessToken } = await import('./background.ts');
@@ -31,6 +38,8 @@ beforeEach(() => {
   store = { tokens: { access: 'old', refresh: 'refresh-0', expiresAt: Date.now() - 1000 } };
   refreshCalls = 0;
   omitRefreshToken = false;
+  tokenAnswer = {};
+  readDelay = 0;
   used.clear();
 });
 
@@ -45,4 +54,19 @@ test('a refresh answer without a refresh token keeps the old one', async () => {
   omitRefreshToken = true;
   await accessToken();
   assert.equal((store.tokens as { refresh: string }).refresh, 'refresh-0');
+});
+
+test('a call whose storage read ends after a refresh still gets the fresh token', async () => {
+  const first = accessToken();
+  await new Promise((r) => setTimeout(r, 1));
+  readDelay = 30; // this read sees the expired tokens, but answers after the refresh is done
+  const tokens = await Promise.all([first, accessToken()]);
+  assert.deepEqual(tokens, ['access-1', 'access-1']);
+  assert.equal(refreshCalls, 1);
+});
+
+test('a token answer without expires_in signs the user out', async () => {
+  tokenAnswer = { expires_in: undefined };
+  await assert.rejects(accessToken());
+  assert.equal(store.tokens, undefined);
 });
