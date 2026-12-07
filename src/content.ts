@@ -114,14 +114,17 @@ function update() {
     state = null; // reload after a visit elsewhere, such as the lyrics editor
     return host.remove();
   }
-  // Next to PCS's Actions button; without that header, a floating button. Turbo swaps the body, so place it again on every page.
+  // Next to PCS's Actions button; viewers get no Actions, so then at the right of the title bar; without a header, floating.
+  // Turbo swaps the body, so place it again on every page.
   const actions = document.querySelector('.tds-page-header__actions');
-  host.classList.toggle('floating', !actions);
+  const titleBar = document.querySelector('.tds-page-header__title-bar');
+  host.classList.toggle('floating', !actions && !titleBar);
   if (actions) {
     actions.prepend(host);
     // PCS's Actions wrapper is 100% wide, so with wrapping on it would drop below our button.
     (actions as HTMLElement).style.flexWrap = 'nowrap';
   }
+  else if (titleBar) titleBar.append(host);
   else document.documentElement.append(host);
   toggle(false);
   // Song and arrangement pages of one song share the loaded data; each load costs 3 + 4 per arrangement API calls.
