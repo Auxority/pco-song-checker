@@ -68,12 +68,14 @@ A block is the lines between two blank lines, not counting the header. In ProPre
 - Trailing spaces are removed. *(fix)*
 - Several empty lines in a row become one. *(fix)*
 - Curly quotes, tabs, non-breaking spaces and emoji are replaced with plain characters. *(fix)*
+- Repeat markers like `(x2)` and `2x` are removed. *(fix)*
+- Directions like `(To Chorus)` are removed, using a fixed list so lyrics are never touched. *(fix)*
 
 **Capitals**
 
 Capitals are the hardest thing to get right automatically, so most of this only highlights.
 
-- God, Heer, Jezus, Christus and Heilige Geest always start with a capital. *(fix)*
+- God, Heer, Jezus, Christus and Heilige Geest are written exactly like that: with a capital, and never in all capitals like "HEER". *(fix)*
 - Pronouns that may refer to God are highlighted for a person to check: hij, zijn, u, uw, jij, jou, and He, His, You, Your, Lord in English songs.
 - Other names and titles for God (Rots, Vader, Koning, Lam, …) are highlighted the same way.
 - A line that starts with a capital in the middle of a sentence is highlighted.
@@ -82,8 +84,6 @@ Capitals are the hardest thing to get right automatically, so most of this only 
 
 - A line with only chords gets brackets: `C G Am` → `[C] [G] [Am]`. *(fix)*
 - An intro, instrumental or outro has a chord line and no lyrics.
-- Repeat markers like `(x2)` and `2x` are removed. *(fix)*
-- Directions like `(To Chorus)` are removed, using a fixed list so lyrics are never touched. *(fix)*
 - In canons, `(1) -` becomes `(1) .`. *(fix)*
 
 ## Settings

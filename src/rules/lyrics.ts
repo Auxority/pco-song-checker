@@ -4,14 +4,14 @@ import type { Arrangement, Finding, Song } from './types.ts';
 // Dutch headers are recognised as headers, so they can be flagged and later translated.
 const dutchLabels = ['COUPLET', 'VOORREFREIN', 'REFREIN', 'BRUG', 'TUSSENSPEL', 'SLOT'];
 
-type Section = { header: string | null; lines: string[] };
+export type Section = { header: string | null; lines: string[] };
 
-const blank = (line: string) => line.trim() === '';
+export const blank = (line: string) => line.trim() === '';
 const normalize = (label: string) => label.toUpperCase().replace(/-/g, '');
 const labelOf = (header: string) => header.replace(/ \d+$/, '');
 const length = (line: string) => [...line.trimEnd()].length;
 
-function sectionsOf(lines: string[], settings: Settings): Section[] {
+export function sectionsOf(lines: string[], settings: Settings): Section[] {
   const known = new Set([...settings.headers, ...dutchLabels].map(normalize));
   const sections: Section[] = [{ header: null, lines: [] }];
   for (const line of lines) {
@@ -23,7 +23,7 @@ function sectionsOf(lines: string[], settings: Settings): Section[] {
 }
 
 // A block is the lines between two blank lines; in ProPresenter each block is one slide.
-function blocksOf(lines: string[]): string[][] {
+export function blocksOf(lines: string[]): string[][] {
   const blocks: string[][] = [[]];
   for (const line of lines) {
     if (blank(line)) blocks.push([]);
