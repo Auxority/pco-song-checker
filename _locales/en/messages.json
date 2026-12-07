@@ -8,8 +8,33 @@
   "panelTitle": {
     "message": "Song checker"
   },
-  "panelEmpty": {
-    "message": "No checks yet."
+  "panelLoading": {
+    "message": "Loading the song…"
+  },
+  "panelSignedOut": {
+    "message": "Sign in with your Planning Center account once, so the checker can read this song."
+  },
+  "panelSignIn": {
+    "message": "Sign in with Planning Center"
+  },
+  "panelLoaded": {
+    "message": "Loaded $TITLE$. Arrangements: $COUNT$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "panelError": {
+    "message": "Couldn't load the song: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
   },
   "ruleCcliNumber": {
     "message": "The CCLI number is filled in."
