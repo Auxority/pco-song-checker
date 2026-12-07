@@ -1,56 +1,134 @@
 import css from './panel.css';
-import type { Reply, Request } from './background.ts';
+import type { Request } from './background.ts';
 import { pageFromUrl } from './page.ts';
+import { checkSong } from './rules/check.ts';
+import type { Finding, Song, Status } from './rules/types.ts';
+
+type Response = { song?: Song; signedOut?: true; error?: string };
+type Group = { title: string; findings: Finding[] };
 
 const msg = (name: string, subs?: string[]) => chrome.i18n.getMessage(name, subs);
-const ask = (req: Request): Promise<Reply> => chrome.runtime.sendMessage(req).catch((e: unknown) => ({ error: String(e) }));
+const ask = (req: Request): Promise<Response> => chrome.runtime.sendMessage(req).catch((e: unknown) => ({ error: String(e) }));
+const colors: Record<Status, string> = { error: '#c62828', warning: '#e07a00', info: '#9aa0a6', pass: '#2e7d32' };
+const statusText: Record<Status, string> = { error: 'statusError', warning: 'statusWarning', info: 'statusInfo', pass: '' };
 
-const host = document.createElement('pco-song-checker');
-const root = host.attachShadow({ mode: 'open' });
-const style = document.createElement('style');
-style.textContent = css;
-const aside = document.createElement('aside');
-const title = document.createElement('h2');
-const text = document.createElement('p');
-const signIn = document.createElement('button');
-title.textContent = msg('panelTitle');
-signIn.textContent = msg('panelSignIn');
-aside.append(title, text, signIn);
-root.append(style, aside);
-
-let songId: string | null = null;
-
-async function load(id: string) {
-  text.textContent = msg('panelLoading');
-  signIn.hidden = true;
-  const res = await ask({ type: 'loadSong', songId: id });
-  if (id !== songId) return; // the user moved on to another song meanwhile
-  signIn.hidden = !('signedOut' in res);
-  text.textContent = 'signedOut' in res ? msg('panelSignedOut')
-    : 'song' in res ? msg('panelLoaded', [res.song.title, String(res.song.arrangements.length)])
-    : msg('panelError', ['error' in res ? res.error : 'no answer']);
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
 }
 
-signIn.addEventListener('click', async () => {
-  signIn.disabled = true;
+// Inline styles, because the dot also sits in the page's button, outside the shadow root's CSS.
+function dot(status: Status) {
+  const d = el('span');
+  d.style.cssText = `display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;background:${colors[status]}`;
+  if (status !== 'pass') {
+    d.setAttribute('role', 'img');
+    d.setAttribute('aria-label', msg(statusText[status]));
+  }
+  return d;
+}
+
+// The button uses PCS's own button classes, so it lives in the page (slotted); the menu lives in the shadow root.
+const host = document.createElement('pco-song-checker');
+const root = host.attachShadow({ mode: 'open' });
+const button = el('button', { type: 'button', className: 'tds-btn tds-btn--secondary-page-header tds-btn--dropdown tds-btn--suffix' });
+button.style.whiteSpace = 'nowrap';
+button.setAttribute('aria-haspopup', 'true');
+button.setAttribute('aria-expanded', 'false');
+host.append(button);
+const menu = el('div', { className: 'menu', hidden: true });
+root.append(el('style', { textContent: css }), el('slot'), menu);
+
+let state: Response | null = null;
+let page = pageFromUrl(location.href);
+
+function setButton(status: Status | null, label: string) {
+  // PCS's own caret from the Actions button, so both buttons match.
+  const caret = document.querySelector('.tds-page-header__actions > :not(pco-song-checker) svg.suffix')?.cloneNode(true) ?? el('span', { textContent: ' ▾' });
+  button.replaceChildren(...(status ? [dot(status)] : []), label, caret);
+}
+
+function groups(song: Song): Group[] {
+  const report = checkSong(song);
+  const arrangements = report.arrangements.filter((a) => !page?.arrangementId || a.id === page.arrangementId);
+  return [{ title: msg('checkSong'), findings: report.song }, ...arrangements.map((a) => ({ title: a.name, findings: a.findings }))];
+}
+
+function findingRow(f: Finding) {
+  const count = f.details && f.details.length > 1 ? ` (${f.details.length})` : '';
+  const more = el('div', { className: 'more' }, msg(f.rule));
+  if (f.details?.length) more.append(el('ul', {}, ...f.details.map((d) => el('li', { textContent: d }))));
+  return el('details', {}, el('summary', {}, dot(f.status), msg(`${f.rule}Title`) + count), more);
+}
+
+function render() {
+  const footer = el('div', { className: 'footer' }, el('button', { type: 'button', textContent: msg('checkAgain'), onclick: () => load() }));
+  if (!state) return setButton(null, msg('checkLoading'));
+  if (state.signedOut) return setButton(null, msg('checkSignIn'));
+  if (!state.song) {
+    setButton(null, msg('checkFailed'));
+    return menu.replaceChildren(el('p', { className: 'error', textContent: msg('checkError', [state.error ?? 'no answer']) }), footer);
+  }
+  const shown = groups(state.song);
+  const open = shown.flatMap((g) => g.findings);
+  const errors = open.filter((f) => f.status === 'error').length, warnings = open.filter((f) => f.status === 'warning').length;
+  const label = [errors && msg('checkMust', [String(errors)]), warnings && msg('checkShould', [String(warnings)])].filter(Boolean).join(' · ');
+  setButton(errors ? 'error' : warnings ? 'warning' : 'pass', label || msg('checkAllGood'));
+  if (state.song.ccliNumber) footer.append(el('a', { href: `https://songselect.ccli.com/songs/${state.song.ccliNumber}`, target: '_blank', rel: 'noopener', textContent: msg('checkSongSelect') }));
+  menu.replaceChildren(...shown.flatMap((g) => [
+    el('h3', { textContent: g.title }),
+    ...g.findings.filter((f) => f.status !== 'pass').map(findingRow),
+    el('p', { className: 'passed', textContent: '✓ ' + msg('checkPassed', [String(g.findings.filter((f) => f.status === 'pass').length)]) }),
+  ]), footer);
+}
+
+async function load() {
+  const songId = page!.songId;
+  state = null;
+  render();
+  const res = await ask({ type: 'loadSong', songId });
+  if (songId !== page?.songId) return; // the user moved on to another song meanwhile
+  state = res;
+  render();
+}
+
+function toggle(open = menu.hidden) {
+  menu.hidden = !open;
+  button.setAttribute('aria-expanded', String(open));
+}
+
+button.addEventListener('click', async () => {
+  if (!state?.signedOut) return toggle();
+  button.disabled = true;
   const res = await ask({ type: 'signIn' });
-  signIn.disabled = false;
-  if ('error' in res) text.textContent = msg('panelError', [res.error]);
-  else if (songId) load(songId);
+  button.disabled = false;
+  if (res.error) {
+    state = res;
+    render();
+  } else load();
 });
+document.addEventListener('click', (e) => { if (!e.composedPath().includes(host)) toggle(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
+
+let lastUrl = '';
 
 function update() {
-  const page = pageFromUrl(location.href);
-  if (!page) {
-    songId = null;
-    return host.remove();
+  if (location.href === lastUrl && host.isConnected) return; // turbo:load also fires for the first page
+  lastUrl = location.href;
+  page = pageFromUrl(location.href);
+  if (!page) return host.remove();
+  // Next to PCS's Actions button; without that header, a floating button. Turbo swaps the body, so place it again on every page.
+  const actions = document.querySelector('.tds-page-header__actions');
+  host.classList.toggle('floating', !actions);
+  if (actions) {
+    actions.prepend(host);
+    // PCS's Actions wrapper is 100% wide, so with wrapping on it would drop below our button.
+    (actions as HTMLElement).style.flexWrap = 'nowrap';
   }
-  // Outside <body>, because PCS navigates with Turbo, which swaps the whole body.
-  if (!host.isConnected) document.documentElement.append(host);
-  if (page.songId !== songId) {
-    songId = page.songId;
-    load(songId);
-  }
+  else document.documentElement.append(host);
+  toggle(false);
+  load();
 }
 
 update();
