@@ -5,146 +5,296 @@
   "extDescription": {
     "message": "Checks songs and arrangements against your church's song rules. Works with Planning Center; not made by Planning Center."
   },
-  "panelTitle": {
-    "message": "Song checker"
+  "checkLoading": {
+    "message": "Checking…"
   },
-  "panelLoading": {
-    "message": "Loading the song…"
+  "checkSignIn": {
+    "message": "Sign in to check"
   },
-  "panelSignedOut": {
-    "message": "Sign in with your Planning Center account once, so the checker can read this song."
+  "checkFailed": {
+    "message": "Check failed"
   },
-  "panelSignIn": {
-    "message": "Sign in with Planning Center"
-  },
-  "panelLoaded": {
-    "message": "Loaded $TITLE$. Arrangements: $COUNT$.",
-    "placeholders": {
-      "title": {
-        "content": "$1"
-      },
-      "count": {
-        "content": "$2"
-      }
-    }
-  },
-  "panelError": {
-    "message": "Couldn't load the song: $ERROR$",
+  "checkError": {
+    "message": "Couldn't check the song: $ERROR$",
     "placeholders": {
       "error": {
         "content": "$1"
       }
     }
   },
+  "signInFailed": {
+    "message": "Sign-in didn't finish: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkMust": {
+    "message": "$COUNT$ must fix",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkShould": {
+    "message": "$COUNT$ should fix",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkAllGood": {
+    "message": "All good"
+  },
+  "checkPassed": {
+    "message": "$COUNT$ passed",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkSong": {
+    "message": "Song"
+  },
+  "checkAgain": {
+    "message": "Check again"
+  },
+  "checkSongSelect": {
+    "message": "Open on SongSelect"
+  },
+  "statusError": {
+    "message": "Must fix"
+  },
+  "statusWarning": {
+    "message": "Should fix"
+  },
+  "statusInfo": {
+    "message": "Check"
+  },
   "ruleCcliNumber": {
     "message": "The CCLI number is filled in."
+  },
+  "ruleCcliNumberTitle": {
+    "message": "CCLI number missing"
   },
   "ruleAuthorWithoutCcli": {
     "message": "Songs from Eigen or Publiek domein have no CCLI number, so the author must be named."
   },
+  "ruleAuthorWithoutCcliTitle": {
+    "message": "Author missing"
+  },
   "ruleCopyrightAuthor": {
     "message": "Copyright and author are filled in."
+  },
+  "ruleCopyrightAuthorTitle": {
+    "message": "Copyright or author missing"
   },
   "ruleCopyrightClean": {
     "message": "The copyright has no spaces at the start or end, no extra \"©\" or \"Copyright\", and no \"Resterende deel is niet aangesloten\" or \"Remaining portion is unaffiliated\"."
   },
+  "ruleCopyrightCleanTitle": {
+    "message": "Copyright text has noise"
+  },
   "ruleCopyrightSplit": {
     "message": "The copyright isn't split into \"Words: …\" and \"Music: …\". Simplify it where you can."
+  },
+  "ruleCopyrightSplitTitle": {
+    "message": "Copyright split into Words and Music"
   },
   "ruleOpwekkingSource": {
     "message": "Opwekking song: take the lead sheet, lyrics and tempo from Opwekking, not from CCLI."
   },
+  "ruleOpwekkingSourceTitle": {
+    "message": "Opwekking song: use Opwekking's sources"
+  },
   "ruleArrangementName": {
     "message": "The arrangement has a name, and it isn't \"Default\"."
+  },
+  "ruleArrangementNameTitle": {
+    "message": "Arrangement name missing or \"Default\""
   },
   "ruleArrangementBundelName": {
     "message": "The arrangement has exactly the name of the song's Bundel."
   },
+  "ruleArrangementBundelNameTitle": {
+    "message": "Arrangement name isn't the Bundel"
+  },
   "ruleKeys": {
     "message": "The arrangement has at least one key."
+  },
+  "ruleKeysTitle": {
+    "message": "No keys"
   },
   "ruleOrigineelKey": {
     "message": "One key is called \"Origineel\", and it matches the Original Key in the lyrics & chords editor."
   },
+  "ruleOrigineelKeyTitle": {
+    "message": "No \"Origineel\" key"
+  },
   "ruleBpmMeter": {
     "message": "BPM is above 0 and the time signature is filled in."
+  },
+  "ruleBpmMeterTitle": {
+    "message": "BPM or meter missing"
   },
   "ruleMedia": {
     "message": "There is a YouTube link or an mp3. Spotify doesn't count, because Music Stand can't play it."
   },
+  "ruleMediaTitle": {
+    "message": "No YouTube link or mp3"
+  },
   "ruleLeadSheet": {
     "message": "The lead sheet (an uploaded PDF) is on the \"Origineel\" key, because Music Stand shows the files of the key chosen in the service."
+  },
+  "ruleLeadSheetTitle": {
+    "message": "Lead sheet not on the \"Origineel\" key"
   },
   "ruleSequence": {
     "message": "The arrangement has a sequence."
   },
+  "ruleSequenceTitle": {
+    "message": "No sequence"
+  },
   "ruleSheetMusicSections": {
     "message": "Check the sheet music: if it has an intro, instrumental or outro, add it to both the lyrics and the sequence."
+  },
+  "ruleSheetMusicSectionsTitle": {
+    "message": "Check the intro and outro"
   },
   "ruleSequenceHeaders": {
     "message": "Every item in the sequence is a header in the lyrics, and every header is used in the sequence."
   },
+  "ruleSequenceHeadersTitle": {
+    "message": "Sequence and headers don't match"
+  },
   "ruleLyricsNotEmpty": {
     "message": "The lyrics are not empty."
+  },
+  "ruleLyricsNotEmptyTitle": {
+    "message": "No lyrics"
   },
   "ruleHeadersPresent": {
     "message": "The lyrics have headers. Only a person knows how the song is built, so add them by hand."
   },
+  "ruleHeadersPresentTitle": {
+    "message": "No headers in the lyrics"
+  },
   "ruleHeaderLabels": {
     "message": "Headers use the section labels of the PCS sequence editor, in English and in capitals: VERSE, CHORUS, BRIDGE, …"
+  },
+  "ruleHeaderLabelsTitle": {
+    "message": "Headers don't use the PCS labels"
   },
   "ruleHeaderRepeated": {
     "message": "A header that occurs more than once has a number: VERSE 1, VERSE 2, …"
   },
+  "ruleHeaderRepeatedTitle": {
+    "message": "Repeated header without a number"
+  },
   "ruleHeaderSingleNumber": {
     "message": "A header that occurs once has no number. Change the sequence item too."
+  },
+  "ruleHeaderSingleNumberTitle": {
+    "message": "Single header with a number"
   },
   "ruleDuplicateSections": {
     "message": "Two sections with the same lyrics have different headers. Check whether that is right."
   },
+  "ruleDuplicateSectionsTitle": {
+    "message": "Same lyrics, different headers"
+  },
   "ruleBlockLines": {
     "message": "A block has at most 4 lines in Dutch songs and 2 in other languages, because ProPresenter shows the translation underneath. Split it by hand, the way it is sung."
+  },
+  "ruleBlockLinesTitle": {
+    "message": "Blocks too long"
   },
   "ruleLineLength": {
     "message": "A line has at most 44 characters. In a block that already has the most lines, a longer line pushes the last line off the slide."
   },
+  "ruleLineLengthTitle": {
+    "message": "Lines too long"
+  },
   "ruleTrailingSpaces": {
     "message": "Lines have no spaces at the end."
+  },
+  "ruleTrailingSpacesTitle": {
+    "message": "Spaces at the end of lines"
   },
   "ruleEmptyLines": {
     "message": "There are no empty lines in a row."
   },
+  "ruleEmptyLinesTitle": {
+    "message": "Empty lines in a row"
+  },
   "ruleSpecialCharacters": {
     "message": "The lyrics have no curly quotes, tabs, non-breaking spaces or emoji."
+  },
+  "ruleSpecialCharactersTitle": {
+    "message": "Special characters in the lyrics"
   },
   "ruleDivineNames": {
     "message": "God, Heer, Jezus, Christus and Heilige Geest are written exactly like that: with a capital, and not in all capitals."
   },
+  "ruleDivineNamesTitle": {
+    "message": "Names of God written wrong"
+  },
   "ruleDeityPronouns": {
     "message": "These words may refer to God. Check that their capitals are right."
+  },
+  "ruleDeityPronounsTitle": {
+    "message": "Pronouns for God"
   },
   "ruleDivineTitles": {
     "message": "These names and titles may refer to God. Check that their capitals are right."
   },
+  "ruleDivineTitlesTitle": {
+    "message": "Titles for God"
+  },
   "ruleMidSentenceCapital": {
     "message": "These lines start with a capital in the middle of a sentence. Check whether that is right."
+  },
+  "ruleMidSentenceCapitalTitle": {
+    "message": "Capitals mid-sentence"
   },
   "ruleChordBrackets": {
     "message": "A line with only chords has brackets: [C] [G] [Am]."
   },
+  "ruleChordBracketsTitle": {
+    "message": "Chords without brackets"
+  },
   "ruleChordSections": {
     "message": "An intro, instrumental or outro has a chord line and no lyrics."
+  },
+  "ruleChordSectionsTitle": {
+    "message": "Intro, instrumental or outro not chords only"
   },
   "ruleRepeatMarkers": {
     "message": "There are no repeat markers like (x2) or 2x. The sequence does the repeating."
   },
+  "ruleRepeatMarkersTitle": {
+    "message": "Repeat markers in the lyrics"
+  },
   "ruleDirections": {
     "message": "There are no directions like (To Chorus). The sequence takes care of that."
+  },
+  "ruleDirectionsTitle": {
+    "message": "Directions in the lyrics"
   },
   "ruleCanonDash": {
     "message": "In canons, \"(1) -\" is written as \"(1) .\"."
   },
+  "ruleCanonDashTitle": {
+    "message": "Canon written with \"-\""
+  },
   "ruleControleDone": {
     "message": "Controle isn't \"Done\" while errors are still open."
+  },
+  "ruleControleDoneTitle": {
+    "message": "Controle is \"Done\" with open errors"
   }
 }

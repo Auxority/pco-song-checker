@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkSong } from './check.ts';
+import { checkSong, summarize } from './check.ts';
 import { amazingGrace } from './fixtures/amazing-grace.ts';
 import type { Finding, Song } from './types.ts';
 
@@ -63,4 +63,14 @@ test('every rule has a message', () => {
   rules.add('ruleArrangementBundelName');
   for (const rule of ['ruleChordBrackets', 'ruleChordSections', 'ruleCanonDash']) rules.add(rule);
   for (const rule of rules) assert.ok(messages[rule]?.message, rule);
+});
+
+test('summary counts the song plus the arrangement on screen', () => {
+  const report = checkSong(amazingGrace);
+  const all = summarize(report);
+  assert.deepEqual([all.errors, all.warnings, all.arrangements.length], [2, 3, 1]);
+  const one = summarize(report, amazingGrace.arrangements[0]!.id);
+  assert.deepEqual([one.errors, one.warnings, one.arrangements.length], [2, 3, 1]);
+  const other = summarize(report, 'archived-or-unknown');
+  assert.deepEqual([other.errors, other.warnings, other.arrangements.length], [0, 2, 0]);
 });
