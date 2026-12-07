@@ -13,13 +13,13 @@ export function capitalRules(a: Arrangement, song: Song, settings: Settings): Fi
   const sections = sectionsOf(a.chordChart.split(/\r?\n/), settings);
   const lines = sections.flatMap((s) => s.lines);
 
-  const misspelled = distinctMatches(lines, settings.godCapitals).filter((m) => !settings.godCapitals.includes(m));
+  const misspelled = distinctMatches(lines, settings.divineNames).filter((m) => !settings.divineNames.includes(m));
 
   const taal = song.taal?.toLowerCase();
-  const pronouns = taal === 'engels' ? settings.godPronounsEnglish : taal === 'overig' ? [...settings.godPronounsDutch, ...settings.godPronounsEnglish] : settings.godPronounsDutch;
+  const pronouns = taal === 'engels' ? settings.deityPronounsEnglish : taal === 'overig' ? [...settings.deityPronounsDutch, ...settings.deityPronounsEnglish] : settings.deityPronounsDutch;
 
   // A capital is fine at the start of a sentence, for "I", and for names that always have one.
-  const alwaysCapital = new Set(['i', ...settings.godCapitals.map((w) => w.split(' ')[0]!.toLowerCase())]);
+  const alwaysCapital = new Set(['i', ...settings.divineNames.map((w) => w.split(' ')[0]!.toLowerCase())]);
   const midSentence = sections.flatMap((s) =>
     blocksOf(s.lines).flatMap((block) =>
       block.slice(1).filter((line, i) => {
@@ -30,9 +30,9 @@ export function capitalRules(a: Arrangement, song: Song, settings: Settings): Fi
   );
 
   return [
-    misspelled.length ? { rule: 'ruleGodCapitals', status: 'warning', details: misspelled } : { rule: 'ruleGodCapitals', status: 'pass' },
-    info('ruleGodPronouns', distinctMatches(lines, pronouns)),
-    info('ruleGodNames', distinctMatches(lines, settings.godNames)),
-    info('ruleLineCapital', midSentence.map((l) => l.trim())),
+    misspelled.length ? { rule: 'ruleDivineNames', status: 'warning', details: misspelled } : { rule: 'ruleDivineNames', status: 'pass' },
+    info('ruleDeityPronouns', distinctMatches(lines, pronouns)),
+    info('ruleDivineTitles', distinctMatches(lines, settings.divineTitles)),
+    info('ruleMidSentenceCapital', midSentence.map((l) => l.trim())),
   ];
 }
