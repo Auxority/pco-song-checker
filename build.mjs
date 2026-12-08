@@ -16,4 +16,5 @@ for (const browser of ['chrome', 'firefox']) {
   await build({ entryPoints: ['src/content.ts', 'src/background.ts'], bundle: true, outdir: out, loader: { '.css': 'text' } });
   await writeFile(`${out}/manifest.json`, JSON.stringify({ ...manifest, ...perBrowser[browser], version }, null, 2));
   await cp('_locales', `${out}/_locales`, { recursive: true });
+  await cp('icons', `${out}/icons`, { recursive: true, filter: (f) => !f.endsWith('.svg') });
 }

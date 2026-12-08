@@ -1,3 +1,5 @@
+<img src="icons/icon.svg" width="96" height="96" alt="">
+
 # PCO Song Checker
 
 A Chrome and Firefox extension that checks songs in Planning Center Services against De Fontein's song rules. See [REQUIREMENTS.md](REQUIREMENTS.md) for the rules.
