@@ -17,15 +17,18 @@ span { border-radius: 2px; }
 
 const cardCss = `
 :host { position: fixed; z-index: 2147483647; max-width: 300px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; background: #fff;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 15%); font: 13px/1.45 system-ui, sans-serif; color: #333; pointer-events: none; }
+  box-shadow: 0 6px 20px rgb(0 0 0 / 15%); font: 13px/1.45 system-ui, sans-serif; color: #333; }
 :host([hidden]) { display: none; }
 b { display: flex; align-items: center; gap: 6px; }
 b span { flex: none; width: 8px; height: 8px; border-radius: 50%; }
 p { margin: 2px 0 8px 14px; color: #555; }
-p:last-child { margin-bottom: 0; }`;
+p:last-child { margin-bottom: 0; }
+button { margin: -4px 0 8px 14px; padding: 2px 10px; border: 1px solid #1a73c8; border-radius: 4px; background: #fff; font: inherit; color: #1a73c8; cursor: pointer; }
+button:hover { background: #e8f0fb; }
+button:last-child { margin-bottom: 0; }`;
 const dotColors: Record<Status, string> = { error: '#c62828', warning: '#e07a00', info: '#9aa0a6', pass: '#2e7d32' };
 
-export type Describe = (f: Finding) => { title: string; text: string };
+export type Describe = (f: Finding) => { title: string; text: string; fix?: { label: string; run: () => void } };
 
 const backdrop = document.createElement('pco-song-checker-marks');
 const backdropRoot = backdrop.attachShadow({ mode: 'open' });
@@ -69,9 +72,9 @@ function bind(t: HTMLTextAreaElement) {
   wired.add(t);
   t.addEventListener('scroll', () => { backdrop.scrollTop = t.scrollTop; });
   t.addEventListener('mousemove', (e) => hover(e.clientX, e.clientY));
-  t.addEventListener('mouseleave', () => { card.hidden = true; });
+  t.addEventListener('mouseleave', hideSoon);
   // Marks point at the text as it was; they come back when the check runs after typing.
-  t.addEventListener('input', () => { backdrop.style.visibility = 'hidden'; card.hidden = true; });
+  t.addEventListener('input', () => { backdrop.style.visibility = 'hidden'; hide(); });
 }
 
 export function showMarks(t: HTMLTextAreaElement, findings: Finding[], describeWith: Describe) {
@@ -95,30 +98,76 @@ export function showMarks(t: HTMLTextAreaElement, findings: Finding[], describeW
 
 export function clearMarks() {
   backdrop.remove();
-  card.hidden = true;
+  hide();
   resized.disconnect();
   restyled.disconnect();
   textarea = null;
   placed = [];
 }
 
+// The card takes clicks for its fix buttons, so it stays a moment after the mouse leaves the mark, to be reached.
 let frame = 0;
+let hiding = 0;
+let shown: (typeof placed)[number] | undefined;
+function hide() {
+  clearTimeout(hiding);
+  card.hidden = true;
+  shown = undefined;
+}
+function hideSoon() {
+  clearTimeout(hiding);
+  hiding = setTimeout(hide, 300);
+}
+card.addEventListener('mouseenter', () => clearTimeout(hiding));
+card.addEventListener('mouseleave', hideSoon);
+
 function hover(x: number, y: number) {
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(() => {
-    const hit = backdrop.style.visibility !== 'hidden' && placed.find((p) => [...p.el.getClientRects()].some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom));
-    if (!hit) return void (card.hidden = true);
+    const rects = backdrop.style.visibility === 'hidden' ? [] : placed.map((p) => ({ p, r: [...p.el.getClientRects()].find((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) }));
+    const hit = rects.find((h) => h.r);
+    if (!hit) return hideSoon();
+    clearTimeout(hiding);
+    if (hit.p === shown) return; // it stays put, so the mouse can move onto it
+    shown = hit.p;
     const dot = (s: Status) => Object.assign(document.createElement('span'), { style: `background:${dotColors[s]}` });
-    cardRoot.replaceChildren(Object.assign(document.createElement('style'), { textContent: cardCss }), ...hit.findings.flatMap((f) => {
-      const { title, text } = describe(f);
+    cardRoot.replaceChildren(Object.assign(document.createElement('style'), { textContent: cardCss }), ...hit.p.findings.flatMap((f) => {
+      const { title, text, fix } = describe(f);
       const b = document.createElement('b');
       b.append(dot(f.status), title);
-      return [b, Object.assign(document.createElement('p'), { textContent: text })];
+      const button = fix && Object.assign(document.createElement('button'), { type: 'button', textContent: fix.label, onclick: () => { hide(); fix.run(); } });
+      // Keeps the focus in the editor; a blur would make PCS save the text before the fix.
+      button?.addEventListener('mousedown', (e) => e.preventDefault());
+      return [b, Object.assign(document.createElement('p'), { textContent: text }), ...(button ? [button] : [])];
     }));
     card.hidden = false;
-    const below = y + 16 + card.offsetHeight < innerHeight;
-    Object.assign(card.style, { left: `${Math.min(x + 12, innerWidth - card.offsetWidth - 8)}px`, top: `${below ? y + 16 : y - 8 - card.offsetHeight}px` });
+    // Right under the marked line, so the mouse reaches the card without crossing other marks.
+    const r = hit.r!;
+    const below = r.bottom + 2 + card.offsetHeight < innerHeight;
+    Object.assign(card.style, { left: `${Math.min(x, innerWidth - card.offsetWidth - 8)}px`, top: `${below ? r.bottom + 2 : r.top - 2 - card.offsetHeight}px` });
   });
+}
+
+// Replaces only the part that changed, as one edit: execCommand keeps the browser's undo history, so Ctrl+Z
+// undoes the fix, and it fires a real input event, so PCS saves as after typing. Setting value would do neither.
+export function replaceText(next: string) {
+  const t = textarea;
+  if (!t || t.value === next) return;
+  const old = t.value;
+  let start = 0;
+  while (start < old.length && start < next.length && old[start] === next[start]) start++;
+  let tail = 0;
+  while (tail < old.length - start && tail < next.length - start && old[old.length - 1 - tail] === next[next.length - 1 - tail]) tail++;
+  const inserted = next.slice(start, next.length - tail);
+  const top = t.scrollTop;
+  t.focus({ preventScroll: true });
+  t.setSelectionRange(start, old.length - tail);
+  if (!document.execCommand(inserted ? 'insertText' : 'delete', false, inserted)) {
+    console.warn('[pco-song-checker] execCommand failed; fix applied without undo');
+    t.value = next;
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  t.scrollTop = top;
 }
 
 // Puts the cursor at the mark and scrolls it into view. Only the cursor: a selected range would be replaced

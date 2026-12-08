@@ -90,6 +90,27 @@ summary:hover {
   color: #c62828;
 }
 
+.title {
+  margin-inline-end: 8px;
+}
+
+.fix {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0 8px;
+  border: 1px solid #1a73c8;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  color: #1a73c8;
+  cursor: pointer;
+}
+
+.fix:hover {
+  background: #e8f0fb;
+}
+
 .footer {
   display: flex;
   gap: 12px;
