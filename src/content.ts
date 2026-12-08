@@ -1,8 +1,10 @@
 import css from './panel.css';
 import type { Reply, Request } from './background.ts';
-import { clearMarks, selectMark, showMarks } from './marks.ts';
+import { clearMarks, replaceText, selectMark, showMarks } from './marks.ts';
 import { pageFromUrl } from './page.ts';
 import { checkSong, summarize } from './rules/check.ts';
+import { fixes, fixHeaders } from './rules/fixes.ts';
+import { defaults } from './rules/settings.ts';
 import type { Finding, Song, Status } from './rules/types.ts';
 
 const msg = (name: string, subs?: string[]) => chrome.i18n.getMessage(name, subs);
@@ -54,7 +56,13 @@ function findingRow(f: Finding) {
   const count = f.details && f.details.length > 1 ? ` (${f.details.length})` : '';
   const more = el('div', { className: 'more' }, msg(f.rule));
   if (f.details?.length) more.append(el('ul', {}, ...f.details.map((d) => el('li', { textContent: d }))));
-  const summary = el('summary', {}, dot(f.status), msg(`${f.rule}Title`) + count);
+  const summary = el('summary', {}, dot(f.status), el('span', { className: 'title' }, msg(`${f.rule}Title`) + count));
+  const fix = fixOf(f);
+  if (fix) summary.append(el('button', { type: 'button', className: 'fix', textContent: fix.label, onclick: (e) => {
+    e.preventDefault(); // not the summary's own click: that opens the row and selects a mark
+    e.stopPropagation();
+    fix.run();
+  } }));
   const marks = page?.editor ? f.marks ?? [] : [];
   if (marks.length) summary.addEventListener('click', () => {
     const next = ((picked.get(f.rule) ?? -1) + 1) % marks.length;
@@ -74,6 +82,23 @@ function asOnScreen(song: Song): Song {
   return { ...song, arrangements: song.arrangements.map((a) => (a.id === page?.arrangementId ? { ...a, chordChart: text.value, chordChartKey: key?.value ?? a.chordChartKey } : a)) };
 }
 
+// Fixes only in the editor, where they work like typing. They run on the text as it is at the click, since the
+// user may have typed after the last check.
+function fixOf(f: Finding) {
+  const fix = fixes[f.rule];
+  if (!fix || f.status === 'pass' || !page?.editor || !editorText() || !state || !('song' in state)) return undefined;
+  const song = state.song;
+  return {
+    label: msg(fix === fixHeaders ? 'fixHeaders' : 'fixOne'),
+    run: () => {
+      const text = editorText();
+      const fresh = summarize(checkSong(asOnScreen(song)), page?.arrangementId).arrangements[0]?.findings.find((x) => x.rule === f.rule);
+      if (text && fresh && fresh.status !== 'pass') replaceText(fix(text.value, fresh, defaults));
+      render();
+    },
+  };
+}
+
 function render() {
   const footer = el('div', { className: 'footer' }, el('button', { type: 'button', textContent: msg('checkAgain'), onclick: () => load() }));
   if (!host.isConnected) place(); // PCS's editor header is rendered by React, which may drop the button
@@ -91,7 +116,7 @@ function render() {
   const inLyrics = (f: Finding) => !!f.marks?.length;
   const text = page?.editor ? editorText() : null;
   const marked = text ? arrangements.flatMap((a) => a.findings.filter(inLyrics)) : [];
-  if (text) showMarks(text, marked, (f) => ({ title: msg(`${f.rule}Title`), text: msg(f.rule) }));
+  if (text) showMarks(text, marked, (f) => ({ title: msg(`${f.rule}Title`), text: msg(f.rule), fix: fixOf(f) }));
   else clearMarks();
   const shown = [
     ...(text ? [{ title: msg('checkInLyrics'), findings: marked }] : []),

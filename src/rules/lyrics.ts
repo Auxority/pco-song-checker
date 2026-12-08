@@ -1,8 +1,8 @@
 import type { Settings } from './settings.ts';
 import type { Arrangement, Finding, Mark, Song } from './types.ts';
 
-// Dutch headers are recognised as headers, so they can be flagged and later translated.
-const dutchLabels = ['COUPLET', 'VOORREFREIN', 'REFREIN', 'BRUG', 'TUSSENSPEL', 'SLOT'];
+// Dutch headers are recognised as headers, so they can be flagged, and "Fix headers" translates them.
+export const dutchHeaders: Record<string, string> = { COUPLET: 'VERSE', VOORREFREIN: 'PRECHORUS', REFREIN: 'CHORUS', BRUG: 'BRIDGE', TUSSENSPEL: 'INSTRUMENTAL', SLOT: 'OUTRO' };
 
 // n is the line's index in the chord chart, so a finding can point at it in the editor.
 export type Line = { text: string; n: number };
@@ -10,8 +10,8 @@ export type Section = { header: string | null; at: number; lines: Line[] };
 
 export const linesOf = (chart: string): Line[] => chart.split(/\r?\n/).map((text, n) => ({ text, n }));
 export const blank = (line: string) => line.trim() === '';
-const normalize = (label: string) => label.toUpperCase().replace(/-/g, '');
-const labelOf = (header: string) => header.replace(/ \d+$/, '');
+export const normalize = (label: string) => label.toUpperCase().replace(/-/g, '');
+export const labelOf = (header: string) => header.replace(/ \d+$/, '');
 const length = (line: string) => [...line.trimEnd()].length;
 const chords = /\[[^\]]*\]/g;
 
@@ -29,7 +29,7 @@ export function lyricsOf(lines: Line[]): Line[] {
 }
 
 export function sectionsOf(lines: Line[], settings: Settings): Section[] {
-  const known = new Set([...settings.headers, ...dutchLabels].map(normalize));
+  const known = new Set([...settings.headers, ...Object.keys(dutchHeaders)].map(normalize));
   const sections: Section[] = [{ header: null, at: -1, lines: [] }];
   for (const line of lines) {
     const m = line.text.trim().match(/^([A-Za-z-]+)(?: \d+)?$/);

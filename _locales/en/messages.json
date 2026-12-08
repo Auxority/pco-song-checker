@@ -66,6 +66,12 @@
   "checkAgain": {
     "message": "Check again"
   },
+  "fixOne": {
+    "message": "Fix"
+  },
+  "fixHeaders": {
+    "message": "Fix headers"
+  },
   "checkSongSelect": {
     "message": "Open on SongSelect"
   },
