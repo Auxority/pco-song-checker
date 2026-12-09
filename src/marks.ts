@@ -13,7 +13,9 @@ span { border-radius: 2px; }
 .error { background: rgb(198 40 40 / 18%); }
 .warning { background: rgb(224 122 0 / 22%); }
 .info { background: rgb(154 160 166 / 16%); border-bottom: 1px dotted #9aa0a6; }
-.gap { display: inline-block; width: 2em; }`;
+.gap { display: inline-block; width: 2em; }
+/* An empty inline-block is 0px tall; a zero-width space gives it the line's height, so an empty line's mark shows. */
+.gap::before { content: '\\200b'; }`;
 
 const cardCss = `
 :host { position: fixed; z-index: 2147483647; max-width: 300px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; background: #fff;
