@@ -77,9 +77,10 @@ export function fixHeaders(chart: string, _finding: Finding, settings: Settings)
     groups.set(english(s.header), [...(groups.get(english(s.header)) ?? []), { at: s.at, header: s.header }]);
   }
   for (const [label, group] of groups) {
-    const numbered = group.every((s) => / \d+$/.test(s.header));
+    const numbers = group.map((s) => s.header.match(/ (\d+)$/)?.[1]);
+    const numbered = numbers.every(Boolean) && new Set(numbers).size === numbers.length;
     group.forEach((s, i) => {
-      lines[s.at] = group.length === 1 ? label : `${label} ${numbered ? s.header.match(/\d+$/)![0] : i + 1}`;
+      lines[s.at] = group.length === 1 ? label : `${label} ${numbered ? numbers[i] : i + 1}`;
     });
   }
   return lines.join('\n');

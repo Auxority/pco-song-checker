@@ -52,6 +52,7 @@ test('headers are English PCS labels in capitals', () => {
 test('repeated headers need numbers, a single one has none', () => {
   assert.deepEqual(find(check('VERSE\nLa\n\nVERSE\nLi'), 'ruleHeaderRepeated'), { rule: 'ruleHeaderRepeated', status: 'error', details: ['VERSE'] });
   assert.equal(status('VERSE 1\nLa\n\nVERSE 2\nLi', 'ruleHeaderRepeated'), 'pass');
+  assert.deepEqual(find(check('VERSE 1\nLa\n\nVERSE 1\nLi'), 'ruleHeaderRepeated'), { rule: 'ruleHeaderRepeated', status: 'error', details: ['VERSE'] }, 'the same number twice');
   assert.deepEqual(find(check('VERSE 1\nLa\n\nCHORUS\nLi'), 'ruleHeaderSingleNumber'), { rule: 'ruleHeaderSingleNumber', status: 'warning', details: ['VERSE 1'] });
 });
 
