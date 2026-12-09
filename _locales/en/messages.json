@@ -132,6 +132,12 @@
   "ruleArrangementBundelNameTitle": {
     "message": "Arrangement name isn't the Bundel"
   },
+  "ruleArrangementLanguage": {
+    "message": "The lyrics are in the song's Taal. An arrangement sung in another language belongs under the song in that language."
+  },
+  "ruleArrangementLanguageTitle": {
+    "message": "Lyrics aren't in the song's Taal"
+  },
   "ruleKeys": {
     "message": "The arrangement has at least one key."
   },

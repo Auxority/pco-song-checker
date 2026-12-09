@@ -28,6 +28,10 @@ export function lyricsOf(lines: Line[]): Line[] {
     .map((l) => ({ n: l.n, text: l.text.includes('[') ? l.text.replace(chords, '').replace(/ {2,}/g, ' ').trimStart() : l.text.replace(/ {2,}/g, ' ') }));
 }
 
+// For language detection: chords and headers are English in every song, so they would tip Dutch lyrics to English.
+export const sungText = (chart: string, settings: Settings) =>
+  sectionsOf(lyricsOf(linesOf(chart)), settings).flatMap((s) => s.lines.map((l) => l.text.trim()).filter(Boolean)).join('\n');
+
 export function sectionsOf(lines: Line[], settings: Settings): Section[] {
   const known = new Set([...settings.headers, ...Object.keys(dutchHeaders)].map(normalize));
   const sections: Section[] = [{ header: null, at: -1, lines: [] }];

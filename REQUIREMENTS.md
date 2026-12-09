@@ -37,6 +37,7 @@ Mainly worship leaders and song admins. Admins know most rules but forget the sm
 - There is a YouTube link or an mp3. Spotify doesn't count, because Music Stand can't play it. *(must)*
 - The lead sheet, an uploaded PDF, is on the "Origineel" key, because Music Stand shows the files of the key chosen in the service. The lyrics and chord chart PDFs that PCS makes itself don't count. *(must)*
 - There is a sequence. *(must)*
+- The lyrics are in the song's Taal: an arrangement sung in Dutch belongs under a Dutch song, one sung in English under an English song, so the language rules and the CCLI report fit what is sung. The browser detects the language of the lyrics, without headers and chords. Only a reliable result of at least 70% Dutch for an English song, or English for a Dutch song, counts. Overig is not checked. *(should)*
 
 ## Sequence rules
 
