@@ -5,7 +5,7 @@ import { pageFromUrl } from './page.ts';
 import { checkSong, summarize } from './rules/check.ts';
 import { fixes, fixHeaders } from './rules/fixes.ts';
 import { defaults } from './rules/settings.ts';
-import { sungText } from './rules/lyrics.ts';
+import { sungText } from './rules/chart.ts';
 import type { Arrangement, Finding, Song, Status } from './rules/types.ts';
 
 const msg = (name: string, subs?: string[]) => chrome.i18n.getMessage(name, subs);

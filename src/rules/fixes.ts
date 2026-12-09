@@ -1,4 +1,5 @@
-import { blank, dutchHeaders, labelOf, linesOf, normalize, sectionsOf } from './lyrics.ts';
+import { divineNames } from './capitals.ts';
+import { blank, chords, dutchHeaders, englishOf, isHeaded, linesOf, sectionsOf } from './chart.ts';
 import type { Settings } from './settings.ts';
 import type { Finding, Mark } from './types.ts';
 
@@ -17,7 +18,7 @@ const cut = (line: string, start: number, end: number) => {
 };
 
 function editMarks(chart: string, marks: Mark[], edit: Edit): string {
-  const lines = chart.split(/\r?\n/);
+  const lines = linesOf(chart).map((l) => l.text);
   const edited = lines.map((line, n) => {
     const text = marks.filter((m) => m.line === n).sort((a, b) => b.start - a.start).reduce<string | null>((t, m) => (t === null ? t : edit(t, m.start, m.end)), line);
     // A line emptied by a fix goes, or it would become a blank line, or an empty slide under a header.
@@ -40,7 +41,7 @@ function editMarks(chart: string, marks: Mark[], edit: Edit): string {
 const byMarks = (edit: Edit): Fix => (chart, finding) => editMarks(chart, finding.marks ?? [], edit);
 
 const plain: Record<string, string> = { '‘': "'", '’': "'", '“': '"', '”': '"', '\t': ' ', '\xa0': ' ' };
-const chordToken = /\[[^\]]*\]|\p{L}+/gu;
+const chordToken = new RegExp(`${chords.source}|\\p{L}+`, 'gu');
 
 // Only fixes that are safe without a person: the rest stay findings.
 export const fixes: Record<string, Fix> = {
@@ -50,12 +51,12 @@ export const fixes: Record<string, Fix> = {
   ruleRepeatMarkers: byMarks(cut),
   ruleDirections: byMarks(cut),
   // Words are set one by one, so a chord inside "Heilige [G]Geest" stays.
-  ruleDivineNames: (chart, finding, settings) => byMarks(replace((text) => {
-    const said = text.replace(/\[[^\]]*\]/g, ' ').trim().replace(/\s+/g, ' ').toLowerCase();
-    const words = settings.divineNames.find((n) => n.toLowerCase() === said)?.split(' ') ?? [];
+  ruleDivineNames: byMarks(replace((text) => {
+    const said = text.replace(chords, ' ').trim().replace(/\s+/g, ' ').toLowerCase();
+    const words = divineNames.find((n) => n.toLowerCase() === said)?.split(' ') ?? [];
     let k = 0;
     return text.replace(chordToken, (w) => (w.startsWith('[') ? w : words[k++] ?? w));
-  }))(chart, finding, settings),
+  })),
   ruleChordBrackets: byMarks(replace((text) => text.replace(/\S+/g, (t) => (/^\[.*\]$|^\(\d+\/\d+\)$/.test(t) ? t : `[${t}]`)))),
   ruleCanonDash: byMarks(replace((text) => text.replace(/\)\s*-$/, ') .'))),
   ruleHeaderLabels: fixHeaders,
@@ -66,18 +67,11 @@ export const fixes: Record<string, Fix> = {
 // In this order: translate Dutch, uppercase, number repeated headers, drop the number of a header used once.
 // Numbers already set stay when every header of that label has one. Only header lines change, so empty slides stay.
 export function fixHeaders(chart: string, _finding: Finding, settings: Settings): string {
-  const lines = chart.split(/\r?\n/);
-  const english = (header: string) => {
-    const label = normalize(labelOf(header));
-    return settings.headers.find((h) => normalize(h) === label) ?? dutchHeaders[label] ?? label;
-  };
-  const groups = new Map<string, { at: number; header: string }[]>();
-  for (const s of sectionsOf(linesOf(chart), settings)) {
-    if (s.header === null) continue;
-    groups.set(english(s.header), [...(groups.get(english(s.header)) ?? []), { at: s.at, header: s.header }]);
-  }
+  const lines = linesOf(chart).map((l) => l.text);
+  const english = (key: string) => englishOf(key, settings) ?? dutchHeaders[key] ?? key;
+  const groups = Map.groupBy(sectionsOf(linesOf(chart), settings).filter(isHeaded), (s) => english(s.header.key));
   for (const [label, group] of groups) {
-    const numbers = group.map((s) => s.header.match(/ (\d+)$/)?.[1]);
+    const numbers = group.map((s) => s.header.number);
     const numbered = numbers.every(Boolean) && new Set(numbers).size === numbers.length;
     group.forEach((s, i) => {
       lines[s.at] = group.length === 1 ? label : `${label} ${numbered ? numbers[i] : i + 1}`;

@@ -1,12 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { songRules } from './song.ts';
-import { defaults } from './settings.ts';
 import { amazingGrace } from './fixtures/amazing-grace.ts';
 import type { Finding, Song } from './types.ts';
 
 const status = (song: Partial<Song>, rule: string) =>
-  songRules({ ...amazingGrace, ...song }, defaults).find((f: Finding) => f.rule === rule)?.status;
+  songRules({ ...amazingGrace, ...song }).find((f: Finding) => f.rule === rule)?.status;
 
 test('CCLI number', () => {
   assert.equal(status({}, 'ruleCcliNumber'), 'pass');

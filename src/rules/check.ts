@@ -12,7 +12,7 @@ export type Report = { song: Finding[]; arrangements: { id: string; name: string
 const hasError = (findings: Finding[]) => findings.some((f) => f.status === 'error');
 
 export function checkSong(song: Song, settings: Settings = defaults): Report {
-  const songFindings = songRules(song, settings);
+  const songFindings = songRules(song);
   return {
     song: songFindings,
     arrangements: song.arrangements.map((a) => {

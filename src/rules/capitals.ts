@@ -1,6 +1,12 @@
-import { blocksOf, found, lyricsOf, linesOf, marksOf, sectionsOf, withoutChords, type Line } from './lyrics.ts';
+import { blocksOf, linesOf, lyricsOf, marksOf, sectionsOf, withoutChords, type Line } from './chart.ts';
 import type { Settings } from './settings.ts';
-import type { Arrangement, Finding, Song } from './types.ts';
+import { taalOf } from './song.ts';
+import { found, type Arrangement, type Finding, type Song } from './types.ts';
+
+export const divineNames = ['God', 'Heer', 'Jezus', 'Christus', 'Heilige Geest'];
+const deityPronounsDutch = ['hij', 'zijn', 'u', 'uw', 'jij', 'jou'];
+const deityPronounsEnglish = ['he', 'his', 'you', 'your', 'lord'];
+const divineTitles = ['Rots', 'Vader', 'Koning', 'Lam'];
 
 // Whole words only, so "Heer" doesn't match "heerlijk"; \p{L} also counts letters like é.
 // Any run of spaces between the words of a name, since a chord between them is blanked out with spaces.
@@ -15,16 +21,16 @@ export function capitalRules(a: Arrangement, song: Song, settings: Settings): Fi
   // The same lyric lines with chords blanked out, to find where each word sits in the chord chart.
   const inChart = lines.map((l) => withoutChords(all[l.n]!));
 
-  const misspelled = distinctMatches(lines, settings.divineNames).filter((m) => !settings.divineNames.includes(m));
+  const misspelled = distinctMatches(lines, divineNames).filter((m) => !divineNames.includes(m));
   const blanked = new Map(inChart.map((l) => [l.n, l.text]));
-  const misspelledMarks = marksOf(inChart, wordsRegex(settings.divineNames))
-    .filter((m) => !settings.divineNames.includes(blanked.get(m.line)!.slice(m.start, m.end).replace(/\s+/g, ' ')));
+  const misspelledMarks = marksOf(inChart, wordsRegex(divineNames))
+    .filter((m) => !divineNames.includes(blanked.get(m.line)!.slice(m.start, m.end).replace(/\s+/g, ' ')));
 
-  const taal = song.taal?.toLowerCase();
-  const pronouns = taal === 'engels' ? settings.deityPronounsEnglish : taal === 'overig' ? [...settings.deityPronounsDutch, ...settings.deityPronounsEnglish] : settings.deityPronounsDutch;
+  const taal = taalOf(song);
+  const pronouns = taal === 'en' ? deityPronounsEnglish : taal === 'mixed' ? [...deityPronounsDutch, ...deityPronounsEnglish] : deityPronounsDutch;
 
   // A capital is fine at the start of a sentence, for "I", and for names that always have one.
-  const alwaysCapital = new Set(['i', ...settings.divineNames.map((w) => w.split(' ')[0]!.toLowerCase())]);
+  const alwaysCapital = new Set(['i', ...divineNames.map((w) => w.split(' ')[0]!.toLowerCase())]);
   const midSentence = sections.flatMap((s) =>
     blocksOf(s.lines).flatMap((block) =>
       block.slice(1).filter((line, i) => {
@@ -39,7 +45,7 @@ export function capitalRules(a: Arrangement, song: Song, settings: Settings): Fi
   return [
     found('ruleDivineNames', 'warning', misspelled, misspelledMarks),
     found('ruleDeityPronouns', 'info', distinctMatches(lines, pronouns), marksOf(inChart, wordsRegex(pronouns))),
-    found('ruleDivineTitles', 'info', distinctMatches(lines, settings.divineTitles), marksOf(inChart, wordsRegex(settings.divineTitles))),
+    found('ruleDivineTitles', 'info', distinctMatches(lines, divineTitles), marksOf(inChart, wordsRegex(divineTitles))),
     found('ruleMidSentenceCapital', 'info', midSentence.map((l) => l.text.trim()), firstWords),
   ];
 }
