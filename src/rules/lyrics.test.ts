@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { linesOf, lyricsOf, lyricsRules, sungText } from './lyrics.ts';
+import { linesOf, lyricsOf, sungText } from './chart.ts';
+import { lyricsRules } from './lyrics.ts';
 import { defaults } from './settings.ts';
 import { amazingGrace } from './fixtures/amazing-grace.ts';
 import type { Finding, Song } from './types.ts';

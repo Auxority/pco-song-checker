@@ -1,5 +1,8 @@
 import type { Settings } from './settings.ts';
-import { inList } from './song.ts';
+import { inList, taalOf } from './song.ts';
+
+// Chrome read a repetitive Dutch song as Japanese, so only a reliable, clear result for the other language counts.
+const minLanguagePercentage = 70;
 import type { Arrangement, Finding, Song } from './types.ts';
 
 export function arrangementRules(a: Arrangement, song: Song, settings: Settings): Finding[] {
@@ -22,11 +25,11 @@ export function arrangementRules(a: Arrangement, song: Song, settings: Settings)
     { rule: 'ruleLeadSheet', status: leadSheet ? 'pass' : 'error' },
     { rule: 'ruleSequence', status: a.sequence.length > 0 ? 'pass' : 'error' },
   );
-  const expected = settings.taalLanguages[song.taal?.toLowerCase() ?? ''];
-  if (expected && a.language) {
+  const expected = taalOf(song);
+  if ((expected === 'nl' || expected === 'en') && a.language) {
     const top = a.language.languages[0];
-    const opposite = top && top.language !== expected && Object.values(settings.taalLanguages).includes(top.language);
-    const wrong = a.language.isReliable && opposite && top.percentage >= settings.minLanguagePercentage;
+    const opposite = top && top.language !== expected && (top.language === 'nl' || top.language === 'en');
+    const wrong = a.language.isReliable && opposite && top.percentage >= minLanguagePercentage;
     findings.push({ rule: 'ruleArrangementLanguage', status: wrong ? 'warning' : 'pass' });
   }
   return findings;

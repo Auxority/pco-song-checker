@@ -1,13 +1,18 @@
-import type { Settings } from './settings.ts';
 import type { Finding, Song } from './types.ts';
+
+const exemptBundels = ['Eigen', 'Publiek domein'];
+const opwekkingBundels = ['Opwekking', 'Opwekking Kids', 'Opwekking Tieners'];
+// How the Taal tag says the song is sung; Overig is more than one language. No or another tag counts as Dutch, unchecked.
+const talen = new Map<string, 'nl' | 'en' | 'mixed'>([['nederlands', 'nl'], ['engels', 'en'], ['overig', 'mixed']]);
 
 const filled = (text: string | null) => !!text?.trim();
 // Tag names are typed by hand in PCS ("Publiek Domein"), so capitals don't count.
 export const inList = (bundel: string | null, list: string[]) => !!bundel && list.some((b) => b.toLowerCase() === bundel.toLowerCase());
+export const taalOf = (song: Song) => talen.get(song.taal?.toLowerCase() ?? '') ?? null;
 
-export function songRules(song: Song, settings: Settings): Finding[] {
+export function songRules(song: Song): Finding[] {
   const findings: Finding[] = [];
-  if (inList(song.bundel, settings.exemptBundels)) {
+  if (inList(song.bundel, exemptBundels)) {
     findings.push({ rule: 'ruleAuthorWithoutCcli', status: filled(song.author) ? 'pass' : 'error' });
   } else {
     findings.push({ rule: 'ruleCcliNumber', status: song.ccliNumber ? 'pass' : 'error' });
@@ -19,6 +24,6 @@ export function songRules(song: Song, settings: Settings): Finding[] {
     findings.push({ rule: 'ruleCopyrightClean', status: noisy ? 'warning' : 'pass' });
     findings.push({ rule: 'ruleCopyrightSplit', status: /\bwords:/i.test(c) && /\bmusic:/i.test(c) ? 'warning' : 'pass' });
   }
-  if (inList(song.bundel, settings.opwekkingBundels)) findings.push({ rule: 'ruleOpwekkingSource', status: 'info' });
+  if (inList(song.bundel, opwekkingBundels)) findings.push({ rule: 'ruleOpwekkingSource', status: 'info' });
   return findings;
 }

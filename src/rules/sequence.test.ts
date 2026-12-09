@@ -1,14 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { headersOf, sequenceRules } from './sequence.ts';
+import { isHeaded, linesOf, sectionsOf } from './chart.ts';
+import { sequenceRules } from './sequence.ts';
 import { defaults } from './settings.ts';
 import { amazingGrace } from './fixtures/amazing-grace.ts';
 
 const base = amazingGrace.arrangements[0]!;
 
-test('headers are lines with an allowed label and an optional number', () => {
-  assert.deepEqual(headersOf(base.chordChart, defaults.headers), ['INTRO', 'VERSE 1', 'VERSE 2', 'INSTRUMENTAL', 'VERSE 3', 'VERSE 4']);
-  assert.deepEqual(headersOf('Chorus\nPre-Chorus 2\nVERSE ONE\nVerse 1 and more', defaults.headers), ['Chorus', 'Pre-Chorus 2']);
+test('headers are lines with an allowed or Dutch label and an optional number', () => {
+  const headers = (chart: string) => sectionsOf(linesOf(chart), defaults).filter(isHeaded).map((s) => s.header);
+  assert.deepEqual(headers(base.chordChart).map((h) => h.text), ['INTRO', 'VERSE 1', 'VERSE 2', 'INSTRUMENTAL', 'VERSE 3', 'VERSE 4']);
+  assert.deepEqual(headers('Chorus\nPre-Chorus 2\nVERSE ONE\nVerse 1 and more\nRefrein'), [
+    { text: 'Chorus', label: 'Chorus', number: null, key: 'CHORUS' },
+    { text: 'Pre-Chorus 2', label: 'Pre-Chorus', number: '2', key: 'PRECHORUS' },
+    { text: 'Refrein', label: 'Refrein', number: null, key: 'REFREIN' },
+  ]);
 });
 
 test('sequence and headers match, ignoring case and hyphens', () => {

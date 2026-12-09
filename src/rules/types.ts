@@ -35,3 +35,7 @@ export type Mark = { line: number; start: number; end: number };
 
 // rule is a message name in _locales; details are values from the song, not text to translate.
 export type Finding = { rule: string; status: Status; details?: string[]; marks?: Mark[] };
+
+export const found = (rule: string, status: 'warning' | 'error' | 'info', details: string[], marks: Mark[]): Finding =>
+  details.length ? { rule, status, details, marks } : { rule, status: 'pass' };
+export const flag = (rule: string, marks: Mark[]): Finding => (marks.length ? { rule, status: 'warning', marks } : { rule, status: 'pass' });
