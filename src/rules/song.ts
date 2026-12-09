@@ -3,7 +3,7 @@ import type { Finding, Song } from './types.ts';
 
 const filled = (text: string | null) => !!text?.trim();
 // Tag names are typed by hand in PCS ("Publiek Domein"), so capitals don't count.
-const inList = (bundel: string | null, list: string[]) => !!bundel && list.some((b) => b.toLowerCase() === bundel.toLowerCase());
+export const inList = (bundel: string | null, list: string[]) => !!bundel && list.some((b) => b.toLowerCase() === bundel.toLowerCase());
 
 export function songRules(song: Song, settings: Settings): Finding[] {
   const findings: Finding[] = [];

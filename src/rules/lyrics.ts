@@ -85,7 +85,7 @@ export function lyricsRules(a: Arrangement, song: Song, settings: Settings): Fin
   const longLines = blocks.flatMap((b) => b.block.filter((l) => length(l.text) > settings.maxLineLength).map((line) => ({ line, full: b.block.length >= max })));
 
   const badLabels = headed.filter((s) => !settings.headers.includes(labelOf(s.header)));
-  const repeated = groups.filter((g) => g.length > 1 && g.some((s) => labelOf(s.header) === s.header));
+  const repeated = groups.filter((g) => g.length > 1 && (g.some((s) => labelOf(s.header) === s.header) || new Set(g.map((s) => s.header)).size < g.length));
   const singleNumber = groups.filter((g) => g.length === 1 && labelOf(g[0]!.header) !== g[0]!.header).map((g) => g[0]!);
   const raw = (l: Line) => lineMark(l.n, lines[l.n]!.text);
 

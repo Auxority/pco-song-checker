@@ -56,6 +56,10 @@ test('numbers already set in a repeated header stay when none is missing', () =>
   assert.equal(fixes.ruleHeaderLabels!('verse 2\nHeer\n\nverse 1\nGoed', findingOf('verse 2\nHeer\n\nverse 1\nGoed', 'ruleHeaderLabels'), defaults), 'VERSE 2\nHeer\n\nVERSE 1\nGoed');
 });
 
+test('a number used twice is renumbered', () => {
+  assert.equal(fix('VERSE 1\nHeer\n\nVERSE 1\nGoed', 'ruleHeaderRepeated'), 'VERSE 1\nHeer\n\nVERSE 2\nGoed');
+});
+
 test('rules without a safe fix have none', () => {
   assert.deepEqual(Object.keys(fixes).sort(), ['ruleCanonDash', 'ruleChordBrackets', 'ruleDirections', 'ruleDivineNames', 'ruleEmptyLines', 'ruleHeaderLabels', 'ruleHeaderRepeated', 'ruleHeaderSingleNumber', 'ruleRepeatMarkers', 'ruleSpecialCharacters', 'ruleTrailingSpaces']);
 });

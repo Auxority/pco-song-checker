@@ -37,3 +37,12 @@ export function pieces(text: string, findings: Finding[]): Piece[] {
   });
   return out;
 }
+
+// The part of old that next replaces: what lies between their common start and their common end.
+export function changedRange(old: string, next: string): { start: number; end: number; inserted: string } {
+  let start = 0;
+  while (start < old.length && start < next.length && old[start] === next[start]) start++;
+  let tail = 0;
+  while (tail < old.length - start && tail < next.length - start && old[old.length - 1 - tail] === next[next.length - 1 - tail]) tail++;
+  return { start, end: old.length - tail, inserted: next.slice(start, next.length - tail) };
+}

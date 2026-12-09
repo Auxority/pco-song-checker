@@ -7,6 +7,7 @@ let refreshCalls = 0;
 let omitRefreshToken = false;
 let tokenAnswer: Record<string, unknown> = {};
 let readDelay = 0;
+let tokenStatus = 200;
 const used = new Set<string>();
 
 Object.assign(globalThis, {
@@ -27,6 +28,7 @@ Object.assign(globalThis, {
     refreshCalls++;
     const old = init.body.get('refresh_token')!;
     await new Promise((r) => setTimeout(r, 10));
+    if (tokenStatus !== 200) return new Response('', { status: tokenStatus });
     if (used.has(old)) return new Response('{"error":"invalid_grant"}', { status: 400 });
     used.add(old);
     return Response.json({ access_token: `access-${refreshCalls}`, expires_in: 7200, ...(omitRefreshToken ? {} : { refresh_token: `refresh-${refreshCalls}` }), ...tokenAnswer });
@@ -40,6 +42,7 @@ beforeEach(() => {
   omitRefreshToken = false;
   tokenAnswer = {};
   readDelay = 0;
+  tokenStatus = 200;
   used.clear();
 });
 
@@ -69,4 +72,16 @@ test('a token answer without expires_in signs the user out', async () => {
   tokenAnswer = { expires_in: undefined };
   await assert.rejects(accessToken());
   assert.equal(store.tokens, undefined);
+});
+
+test('a refresh token PCO refuses signs the user out', async () => {
+  used.add('refresh-0');
+  await assert.rejects(accessToken());
+  assert.equal(store.tokens, undefined);
+});
+
+test('a token endpoint that is down keeps the user signed in', async () => {
+  tokenStatus = 503;
+  await assert.rejects(accessToken(), /HTTP 503/);
+  assert.equal((store.tokens as { refresh: string }).refresh, 'refresh-0');
 });

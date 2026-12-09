@@ -31,6 +31,8 @@ function dot(status: Status) {
 }
 
 // The button uses PCS's own button classes, so it lives in the page (slotted); the menu lives in the shadow root.
+// After an update Firefox runs the new script in open tabs next to the old, dead copy, whose elements would stay.
+for (const old of document.querySelectorAll('pco-song-checker, pco-song-checker-marks, pco-song-checker-card')) old.remove();
 const host = document.createElement('pco-song-checker');
 const root = host.attachShadow({ mode: 'open' });
 const button = el('button', { type: 'button', className: 'tds-btn tds-btn--secondary-page-header tds-btn--dropdown tds-btn--suffix' });
@@ -100,9 +102,17 @@ function fixOf(f: Finding) {
   };
 }
 
+// After an update Chrome cuts open tabs off from the extension and every chrome.* call throws, so this text is read now.
+const reloadText = msg('reloadPage');
+
 function render() {
-  const footer = el('div', { className: 'footer' }, el('button', { type: 'button', textContent: msg('checkAgain'), onclick: () => load() }));
   if (!host.isConnected) place(); // PCS's editor header is rendered by React, which may drop the button
+  if (!chrome.runtime?.id) {
+    clearMarks();
+    menu.replaceChildren();
+    return setButton(null, reloadText);
+  }
+  const footer = el('div', { className: 'footer' }, el('button', { type: 'button', textContent: msg('checkAgain'), onclick: () => load() }));
   if (!state || 'signedOut' in state) {
     clearMarks();
     menu.replaceChildren(); // no findings of the previous song while this one loads

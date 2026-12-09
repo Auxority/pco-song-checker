@@ -11,15 +11,18 @@ export type Request = { type: 'signIn' } | { type: 'loadSong'; songId: string };
 export type Reply = { song: Song } | { signedOut: true } | { signedIn: true } | { error: string };
 
 class SignedOut extends Error {}
+// PCO turned the grant down; other failures may pass, so the tokens stay.
+class Refused extends Error {}
 
 async function requestTokens(params: Record<string, string>): Promise<Tokens> {
   const r = await fetch(`${PCO}/oauth/token`, { method: 'POST', body: new URLSearchParams({ client_id: CLIENT_ID, ...params }) });
+  if (r.status === 400 || r.status === 401) throw new Refused(`token request (${params.grant_type}) refused: HTTP ${r.status}`);
   if (!r.ok) throw new Error(`token request (${params.grant_type}) failed: HTTP ${r.status}`);
   const j = await r.json();
   // A refresh answer may leave out the refresh token; then the old one stays valid.
   const refresh = j.refresh_token ?? params.refresh_token;
   if (typeof j.access_token !== 'string' || typeof refresh !== 'string' || !Number.isFinite(j.expires_in)) {
-    throw new Error(`token request (${params.grant_type}) gave an incomplete answer`);
+    throw new Refused(`token request (${params.grant_type}) gave an incomplete answer`);
   }
   const tokens = { access: j.access_token, refresh, expiresAt: Date.now() + j.expires_in * 1000 };
   await chrome.storage.local.set({ tokens });
@@ -55,6 +58,7 @@ async function readOrRefresh(): Promise<string> {
     console.info('access token refreshed');
     return fresh.access;
   } catch (e) {
+    if (!(e instanceof Refused)) throw e;
     return signOut('refresh failed, so the user must sign in again:', e);
   }
 }
