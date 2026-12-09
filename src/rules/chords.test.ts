@@ -13,7 +13,7 @@ const find = (findings: Finding[], rule: string) => {
   return f && strip(f);
 };
 // The text each mark covers, as the editor shows it.
-const marked = (chordChart: string, rule: string, ...rest: any[]) =>
+const marked = (chordChart: string, rule: string) =>
   ((check(chordChart)).find((f: Finding) => f.rule === rule)?.marks ?? []).map((m) => chordChart.split(/\r?\n/)[m.line]!.slice(m.start, m.end));
 const status = (chordChart: string, rule: string) => find(check(chordChart), rule)?.status;
 

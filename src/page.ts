@@ -1,4 +1,4 @@
-export type Page = { songId: string; arrangementId?: string; editor: boolean };
+export type Page = { songId: string; arrangementId: string | undefined; editor: boolean };
 
 // The song page, the arrangement page and its lyrics & chords editor; other pages get no button.
 export function pageFromUrl(url: string): Page | null {

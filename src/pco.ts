@@ -1,4 +1,6 @@
-import type { Arrangement, Attachment, Key, Song } from './rules/types.ts';
+import { sungText } from './rules/chart.ts';
+import { defaults } from './rules/settings.ts';
+import type { Arrangement, Attachment, Key, Language, Song } from './rules/types.ts';
 
 type Resource<A = Record<string, unknown>> = { id: string; type: string; attributes: A; relationships?: Record<string, { data: { id: string } | null }> };
 export type Doc = { data: Resource | Resource[] };
@@ -11,6 +13,8 @@ type AttachmentAttributes = { filename: string; pco_type: string; content_type: 
 type NameAttributes = { name: string };
 // Fetches a path below /services/v2 and returns the JSON:API document.
 export type Get = (path: string) => Promise<Doc>;
+// Guesses the language of the sung lyrics; null when it can't.
+export type Detect = (text: string) => Promise<Language | null>;
 
 const list = <A>(doc: Doc) => (Array.isArray(doc.data) ? doc.data : [doc.data]) as Resource<A>[];
 
@@ -24,9 +28,10 @@ function tagsByGroup(doc: Doc, groups: GroupNames): Map<string, string> {
 
 const attachment = (a: Resource<AttachmentAttributes>): Attachment => ({ filename: a.attributes.filename, pcoType: a.attributes.pco_type, contentType: a.attributes.content_type });
 
-async function loadArrangement(get: Get, songPath: string, groups: GroupNames, a: Resource<ArrangementAttributes>): Promise<Arrangement> {
+async function loadArrangement(get: Get, detect: Detect, songPath: string, groups: GroupNames, a: Resource<ArrangementAttributes>): Promise<Arrangement> {
   const path = `${songPath}/arrangements/${a.id}`;
-  const [tags, keys, attachments] = await Promise.all([get(`${path}/tags?per_page=100`), get(`${path}/keys?per_page=100`), get(`${path}/attachments?per_page=100`)]);
+  const chordChart = a.attributes.chord_chart ?? '';
+  const [tags, keys, attachments, language] = await Promise.all([get(`${path}/tags?per_page=100`), get(`${path}/keys?per_page=100`), get(`${path}/attachments?per_page=100`), detect(sungText(chordChart, defaults))]);
   const loadedKeys: Key[] = await Promise.all(list<KeyAttributes>(keys).map(async (k) => ({
     name: k.attributes.name,
     startingKey: k.attributes.starting_key,
@@ -40,16 +45,17 @@ async function loadArrangement(get: Get, songPath: string, groups: GroupNames, a
     bpm: at.bpm,
     meter: at.meter,
     sequence: at.sequence,
-    chordChart: at.chord_chart ?? '',
+    chordChart,
     chordChartKey: at.chord_chart_key,
     controle: tagsByGroup(tags, groups).get('Controle') ?? null,
     keys: loadedKeys,
     attachments: list<AttachmentAttributes>(attachments).map(attachment),
+    language,
   };
 }
 
 // One song with its tags, arrangements, keys and attachments; about 4 + 4 per arrangement API calls.
-export async function loadSong(get: Get, songId: string): Promise<Song> {
+export async function loadSong(get: Get, detect: Detect, songId: string): Promise<Song> {
   const path = `/songs/${encodeURIComponent(songId)}`;
   const [song, tags, arrangements, tagGroups] = await Promise.all([get(path), get(`${path}/tags?per_page=100`), get(`${path}/arrangements?per_page=100`), get('/tag_groups?per_page=100')]);
   const s = list<SongAttributes>(song)[0]!.attributes;
@@ -63,6 +69,6 @@ export async function loadSong(get: Get, songId: string): Promise<Song> {
     copyright: s.copyright,
     bundel: groups.get('Bundel') ?? null,
     taal: groups.get('Taal') ?? null,
-    arrangements: await Promise.all(list<ArrangementAttributes>(arrangements).map((a) => loadArrangement(get, path, groupNames, a))),
+    arrangements: await Promise.all(list<ArrangementAttributes>(arrangements).map((a) => loadArrangement(get, detect, path, groupNames, a))),
   };
 }

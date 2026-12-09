@@ -1,5 +1,9 @@
+import backdropCss from './backdrop.css';
+import cardCss from './card.css';
+import fixCss from './fix-button.css';
 import { changedRange, lineStarts, offsets, pieces } from './pieces.ts';
-import type { Finding, Mark, Status } from './rules/types.ts';
+import type { Finding, Mark } from './rules/types.ts';
+import { dot } from './status.ts';
 
 // The lyrics editor is a plain textarea, which can't colour its text. So a copy of the text sits behind it,
 // transparent except for the marks, and the textarea's own background is made transparent.
@@ -7,30 +11,7 @@ import type { Finding, Mark, Status } from './rules/types.ts';
 // Copied from the textarea, so the text behind it wraps at exactly the same places.
 const copied = ['font', 'lineHeight', 'padding', 'borderWidth', 'boxSizing', 'whiteSpace', 'overflowWrap', 'wordBreak', 'letterSpacing', 'wordSpacing', 'tabSize', 'textIndent', 'textTransform'] as const;
 
-const backdropCss = `
-:host { position: absolute; z-index: 0; overflow: hidden; pointer-events: none; border-style: solid; border-color: transparent; background: #fff; color: transparent; }
-span { border-radius: 2px; }
-.error { background: rgb(198 40 40 / 18%); }
-.warning { background: rgb(224 122 0 / 22%); }
-.info { background: rgb(154 160 166 / 16%); border-bottom: 1px dotted #9aa0a6; }
-.gap { display: inline-block; width: 2em; }
-/* An empty inline-block is 0px tall; a zero-width space gives it the line's height, so an empty line's mark shows. */
-.gap::before { content: '\\200b'; }`;
-
-const cardCss = `
-:host { position: fixed; z-index: 2147483647; max-width: 300px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; background: #fff;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 15%); font: 13px/1.45 system-ui, sans-serif; color: #333; }
-:host([hidden]) { display: none; }
-b { display: flex; align-items: center; gap: 6px; }
-b span { flex: none; width: 8px; height: 8px; border-radius: 50%; }
-p { margin: 2px 0 8px 14px; color: #555; }
-p:last-child { margin-bottom: 0; }
-button { margin: -4px 0 8px 14px; padding: 2px 10px; border: 1px solid #1a73c8; border-radius: 4px; background: #fff; font: inherit; color: #1a73c8; cursor: pointer; }
-button:hover { background: #e8f0fb; }
-button:last-child { margin-bottom: 0; }`;
-const dotColors: Record<Status, string> = { error: '#c62828', warning: '#e07a00', info: '#9aa0a6', pass: '#2e7d32' };
-
-export type Describe = (f: Finding) => { title: string; text: string; fix?: { label: string; run: () => void } };
+export type Describe = (f: Finding) => { title: string; text: string; fix: { label: string; run: () => void } | undefined };
 
 const backdrop = document.createElement('pco-song-checker-marks');
 const backdropRoot = backdrop.attachShadow({ mode: 'open' });
@@ -39,8 +20,14 @@ const cardRoot = card.attachShadow({ mode: 'open' });
 card.hidden = true;
 
 let textarea: HTMLTextAreaElement | null = null;
+// Off while the user types: the marks point at the text as it was until the next check.
+let marksVisible = false;
+const showBackdrop = (on: boolean) => {
+  marksVisible = on;
+  backdrop.style.visibility = on ? '' : 'hidden';
+};
 let placed: { el: HTMLElement; start: number; end: number; findings: Finding[] }[] = [];
-let describe: Describe = (f) => ({ title: f.rule, text: '' });
+let describe: Describe = (f) => ({ title: f.rule, text: '', fix: undefined });
 const resized = new ResizeObserver(() => layout());
 // PCS sets the editor's font after the page shows, which changes the text's width but not the textarea's size.
 const restyled = new MutationObserver(() => layout());
@@ -76,7 +63,7 @@ function bind(t: HTMLTextAreaElement) {
   t.addEventListener('mousemove', (e) => hover(e.clientX, e.clientY));
   t.addEventListener('mouseleave', hideSoon);
   // Marks point at the text as it was; they come back when the check runs after typing.
-  t.addEventListener('input', () => { backdrop.style.visibility = 'hidden'; hide(); });
+  t.addEventListener('input', () => { showBackdrop(false); hide(); });
 }
 
 export function showMarks(t: HTMLTextAreaElement, findings: Finding[], describeWith: Describe) {
@@ -93,7 +80,7 @@ export function showMarks(t: HTMLTextAreaElement, findings: Finding[], describeW
     return el;
   });
   backdropRoot.replaceChildren(Object.assign(document.createElement('style'), { textContent: backdropCss }), ...nodes);
-  backdrop.style.visibility = '';
+  showBackdrop(true);
   if (!card.isConnected) document.documentElement.append(card);
   layout();
 }
@@ -105,6 +92,7 @@ export function clearMarks() {
   restyled.disconnect();
   textarea = null;
   placed = [];
+  showBackdrop(false);
 }
 
 // The card takes clicks for its fix buttons, so it stays a moment after the mouse leaves the mark, to be reached.
@@ -126,18 +114,17 @@ card.addEventListener('mouseleave', hideSoon);
 function hover(x: number, y: number) {
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(() => {
-    const rects = backdrop.style.visibility === 'hidden' ? [] : placed.map((p) => ({ p, r: [...p.el.getClientRects()].find((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) }));
+    const rects = !marksVisible ? [] : placed.map((p) => ({ p, r: [...p.el.getClientRects()].find((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) }));
     const hit = rects.find((h) => h.r);
     if (!hit) return hideSoon();
     clearTimeout(hiding);
     if (hit.p === shown) return; // it stays put, so the mouse can move onto it
     shown = hit.p;
-    const dot = (s: Status) => Object.assign(document.createElement('span'), { style: `background:${dotColors[s]}` });
-    cardRoot.replaceChildren(Object.assign(document.createElement('style'), { textContent: cardCss }), ...hit.p.findings.flatMap((f) => {
+    cardRoot.replaceChildren(Object.assign(document.createElement('style'), { textContent: fixCss + cardCss }), ...hit.p.findings.flatMap((f) => {
       const { title, text, fix } = describe(f);
       const b = document.createElement('b');
       b.append(dot(f.status), title);
-      const button = fix && Object.assign(document.createElement('button'), { type: 'button', textContent: fix.label, onclick: () => { hide(); fix.run(); } });
+      const button = fix && Object.assign(document.createElement('button'), { type: 'button', className: 'fix', textContent: fix.label, onclick: () => { hide(); fix.run(); } });
       // Keeps the focus in the editor; a blur would make PCS save the text before the fix.
       button?.addEventListener('mousedown', (e) => e.preventDefault());
       return [b, Object.assign(document.createElement('p'), { textContent: text }), ...(button ? [button] : [])];

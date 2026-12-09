@@ -1,0 +1,37 @@
+:host {
+  position: absolute;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-style: solid;
+  border-color: transparent;
+  background: #fff;
+  color: transparent;
+}
+
+span {
+  border-radius: 2px;
+}
+
+.error {
+  background: rgb(198 40 40 / 18%);
+}
+
+.warning {
+  background: rgb(224 122 0 / 22%);
+}
+
+.info {
+  background: rgb(154 160 166 / 16%);
+  border-bottom: 1px dotted #9aa0a6;
+}
+
+.gap {
+  display: inline-block;
+  width: 2em;
+}
+
+/* An empty inline-block is 0px tall; a zero-width space gives it the line's height, so an empty line's mark shows. */
+.gap::before {
+  content: '\200b';
+}

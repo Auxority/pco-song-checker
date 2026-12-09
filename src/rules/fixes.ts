@@ -66,7 +66,7 @@ export const fixes: Record<string, Fix> = {
 
 // In this order: translate Dutch, uppercase, number repeated headers, drop the number of a header used once.
 // Numbers already set stay when every header of that label has one. Only header lines change, so empty slides stay.
-export function fixHeaders(chart: string, _finding: Finding, settings: Settings): string {
+function fixHeaders(chart: string, _finding: Finding, settings: Settings): string {
   const lines = linesOf(chart).map((l) => l.text);
   const english = (key: string) => englishOf(key, settings) ?? dutchHeaders[key] ?? key;
   const groups = Map.groupBy(sectionsOf(linesOf(chart), settings).filter(isHeaded), (s) => english(s.header.key));

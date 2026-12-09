@@ -2,6 +2,8 @@ export type Attachment = { filename: string; pcoType: string; contentType: strin
 
 export type Key = { name: string | null; startingKey: string; startingMinor: boolean; attachments: Attachment[] };
 
+export type Language = { isReliable: boolean; languages: { language: string; percentage: number }[] };
+
 export type Arrangement = {
   id: string;
   name: string;
@@ -13,8 +15,8 @@ export type Arrangement = {
   controle: string | null;
   keys: Key[];
   attachments: Attachment[];
-  // What i18n.detectLanguage returns for the sung text; the content script fills it in.
-  language?: { isReliable: boolean; languages: { language: string; percentage: number }[] };
+  // The browser's guess for the sung text (i18n.detectLanguage); null when it had nothing to go on.
+  language: Language | null;
 };
 
 export type Song = {
