@@ -39,10 +39,6 @@
   bottom: calc(100% + 6px);
 }
 
-.menu[hidden] {
-  display: none;
-}
-
 h3 {
   margin: 8px 14px 2px;
   font-size: 12px;

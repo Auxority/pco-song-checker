@@ -11,7 +11,7 @@ import { dot } from './status.ts';
 // Copied from the textarea, so the text behind it wraps at exactly the same places.
 const copied = ['font', 'lineHeight', 'padding', 'borderWidth', 'boxSizing', 'whiteSpace', 'overflowWrap', 'wordBreak', 'letterSpacing', 'wordSpacing', 'tabSize', 'textIndent', 'textTransform'] as const;
 
-export type Describe = (f: Finding) => { title: string; text: string; fix: { label: string; run: () => void } | undefined };
+export type Describe = (f: Finding) => { title: string; text: string; fix: (() => void) | undefined };
 
 const backdrop = document.createElement('pco-song-checker-marks');
 const backdropRoot = backdrop.attachShadow({ mode: 'open' });
@@ -124,7 +124,7 @@ function hover(x: number, y: number) {
       const { title, text, fix } = describe(f);
       const b = document.createElement('b');
       b.append(dot(f.status), title);
-      const button = fix && Object.assign(document.createElement('button'), { type: 'button', className: 'fix', textContent: fix.label, onclick: () => { hide(); fix.run(); } });
+      const button = fix && Object.assign(document.createElement('button'), { type: 'button', className: 'fix', textContent: chrome.i18n.getMessage('fix'), onclick: () => { hide(); fix(); } });
       // Keeps the focus in the editor; a blur would make PCS save the text before the fix.
       button?.addEventListener('mousedown', (e) => e.preventDefault());
       return [b, Object.assign(document.createElement('p'), { textContent: text }), ...(button ? [button] : [])];

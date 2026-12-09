@@ -54,10 +54,10 @@ function findingRow(f: Finding) {
   if (f.details?.length) more.append(el('ul', {}, ...f.details.map((d) => el('li', { textContent: d }))));
   const summary = el('summary', {}, statusDot(f.status), el('span', { className: 'title' }, msg(`${f.rule}Title`) + count));
   const fix = fixOf(f);
-  if (fix) summary.append(el('button', { type: 'button', className: 'fix', textContent: fix.label, onclick: (e) => {
+  if (fix) summary.append(el('button', { type: 'button', className: 'fix', textContent: msg('fix'), onclick: (e) => {
     e.preventDefault(); // not the summary's own click: that opens the row and selects a mark
     e.stopPropagation();
-    fix.run();
+    fix();
   } }));
   const marks = editor() ? f.marks ?? [] : [];
   if (marks.length) summary.addEventListener('click', () => {
@@ -82,14 +82,11 @@ function fixOf(f: Finding) {
   const fix = fixes[f.rule];
   if (!fix || f.status === 'pass' || !editor() || state.kind !== 'loaded') return undefined;
   const song = state.song;
-  return {
-    label: msg('fix'),
-    run: () => {
-      const text = editor();
-      const fresh = summarize(checkSong(asOnScreen(song)), page?.arrangementId).arrangements[0]?.findings.find((x) => x.rule === f.rule);
-      if (text && fresh && fresh.status !== 'pass') replaceText(fix(text.value, fresh, defaults));
-      render();
-    },
+  return () => {
+    const text = editor();
+    const fresh = summarize(checkSong(asOnScreen(song)), page?.arrangementId).arrangements[0]?.findings.find((x) => x.rule === f.rule);
+    if (text && fresh && fresh.status !== 'pass') replaceText(fix(text.value, fresh, defaults));
+    render();
   };
 }
 
