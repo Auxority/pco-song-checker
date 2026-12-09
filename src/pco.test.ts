@@ -28,16 +28,18 @@ function fakeApi(): Record<string, Doc> {
 }
 
 test('loads a song with its tags, arrangements, keys and attachments', async () => {
-  const docs = fakeApi(), asked: string[] = [];
-  const song = await loadSong(async (path) => { asked.push(path); assert.ok(docs[path], `unexpected call: ${path}`); return docs[path]!; }, amazingGrace.id);
+  const docs = fakeApi(), asked: string[] = [], detected: string[] = [];
+  const get = async (path: string) => { asked.push(path); assert.ok(docs[path], `unexpected call: ${path}`); return docs[path]!; };
+  const song = await loadSong(get, async (text) => { detected.push(text); return null; }, amazingGrace.id);
   assert.deepEqual(song, amazingGrace);
+  assert.ok(detected[0]!.startsWith('Amazing grace how sweet the sound\n'), 'the language comes from the sung text, without headers');
   assert.equal(asked.length, Object.keys(docs).length, 'every document is fetched once');
 });
 
 test('a song without tags has no Bundel, Taal or Controle', async () => {
   const docs = fakeApi();
   for (const path of Object.keys(docs)) if (path.includes('/tags?')) docs[path] = { data: [] };
-  const song = await loadSong(async (path) => docs[path]!, amazingGrace.id);
+  const song = await loadSong(async (path) => docs[path]!, async () => null, amazingGrace.id);
   assert.equal(song.bundel, null);
   assert.equal(song.taal, null);
   assert.ok(song.arrangements.every((a) => a.controle === null));

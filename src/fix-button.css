@@ -1,0 +1,13 @@
+/* The Fix button, in the menu and in the hover card. */
+.fix {
+  border: 1px solid #1a73c8;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  color: #1a73c8;
+  cursor: pointer;
+}
+
+.fix:hover {
+  background: #e8f0fb;
+}

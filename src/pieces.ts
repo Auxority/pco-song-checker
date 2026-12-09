@@ -1,8 +1,7 @@
-import type { Finding, Mark, Status } from './rules/types.ts';
+import type { Finding, Mark } from './rules/types.ts';
+import { rank } from './status.ts';
 
 export type Piece = { start: number; end: number; findings: Finding[] };
-
-const rank: Record<Status, number> = { pass: 0, info: 1, warning: 2, error: 3 };
 
 export function lineStarts(text: string): number[] {
   const starts = [0];

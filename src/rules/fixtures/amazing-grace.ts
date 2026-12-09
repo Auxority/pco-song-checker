@@ -72,7 +72,8 @@ export const amazingGrace: Song = {
           "pcoType": "AttachmentSpotify",
           "contentType": "application/octet-stream"
         }
-      ]
+      ],
+      "language": null
     }
   ]
 };

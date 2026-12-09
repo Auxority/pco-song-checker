@@ -1,4 +1,4 @@
-import { loadSong, type Doc } from './pco.ts';
+import { loadSong, type Detect, type Doc } from './pco.ts';
 import type { Song } from './rules/types.ts';
 import { challengeFor, randomString } from './pkce.ts';
 
@@ -8,7 +8,7 @@ const PCO = 'https://api.planningcenteronline.com';
 
 type Tokens = { access: string; refresh: string; expiresAt: number };
 export type Request = { type: 'signIn' } | { type: 'loadSong'; songId: string };
-export type Reply = { song: Song } | { signedOut: true } | { signedIn: true } | { error: string };
+export type Reply = { kind: 'loaded'; song: Song } | { kind: 'signedOut' } | { kind: 'signedIn' } | { kind: 'failed'; error: string };
 
 class SignedOut extends Error {}
 // PCO turned the grant down; other failures may pass, so the tokens stay.
@@ -77,12 +77,15 @@ async function get(path: string): Promise<Doc> {
   return r.json();
 }
 
+// Detected from the saved lyrics: the language rarely changes while someone edits.
+const detect: Detect = (text) => (text ? chrome.i18n.detectLanguage(text).catch(() => null) : Promise.resolve(null));
+
 async function handle(req: Request): Promise<Reply> {
-  if (req.type === 'signIn') return signIn().then(() => ({ signedIn: true }));
+  if (req.type === 'signIn') return signIn().then(() => ({ kind: 'signedIn' }));
   try {
-    return { song: await loadSong(get, req.songId) };
+    return { kind: 'loaded', song: await loadSong(get, detect, req.songId) };
   } catch (e) {
-    if (e instanceof SignedOut) return { signedOut: true };
+    if (e instanceof SignedOut) return { kind: 'signedOut' };
     throw e;
   }
 }
@@ -90,7 +93,7 @@ async function handle(req: Request): Promise<Reply> {
 chrome.runtime.onMessage.addListener((req: Request, _sender, respond) => {
   handle(req).then(respond, (e) => {
     console.error(`${req.type} failed:`, e);
-    respond({ error: String(e instanceof Error ? e.message : e) });
+    respond({ kind: 'failed', error: String(e instanceof Error ? e.message : e) } satisfies Reply);
   });
   return true;
 });
