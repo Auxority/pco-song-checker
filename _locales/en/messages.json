@@ -11,6 +11,9 @@
   "checkSignIn": {
     "message": "Sign in to check"
   },
+  "reloadPage": {
+    "message": "Reload the page to check"
+  },
   "checkFailed": {
     "message": "Check failed"
   },
