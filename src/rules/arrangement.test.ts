@@ -63,3 +63,16 @@ test('there is a sequence', () => {
   assert.equal(status({}, 'ruleSequence'), 'pass');
   assert.equal(status({ sequence: [] }, 'ruleSequence'), 'error');
 });
+
+test('lyrics in the opposite language of Taal', () => {
+  const detected = (language: string, percentage = 100, isReliable = true) => ({ language: { isReliable, languages: [{ language, percentage }] } });
+  assert.equal(status(detected('nl'), 'ruleArrangementLanguage', { taal: 'Engels' }), 'warning');
+  assert.equal(status(detected('en'), 'ruleArrangementLanguage', { taal: 'Nederlands' }), 'warning');
+  assert.equal(status(detected('en'), 'ruleArrangementLanguage', { taal: 'Engels' }), 'pass');
+  // Chrome read a repetitive Dutch song as Japanese: only the opposite language counts.
+  assert.equal(status(detected('ja'), 'ruleArrangementLanguage', { taal: 'Nederlands' }), 'pass');
+  assert.equal(status(detected('nl', 60), 'ruleArrangementLanguage', { taal: 'Engels' }), 'pass');
+  assert.equal(status(detected('nl', 100, false), 'ruleArrangementLanguage', { taal: 'Engels' }), 'pass');
+  assert.equal(status(detected('nl'), 'ruleArrangementLanguage', { taal: 'Overig' }), undefined);
+  assert.equal(status({}, 'ruleArrangementLanguage', { taal: 'Engels' }), undefined);
+});

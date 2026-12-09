@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { linesOf, lyricsOf, lyricsRules } from './lyrics.ts';
+import { linesOf, lyricsOf, lyricsRules, sungText } from './lyrics.ts';
 import { defaults } from './settings.ts';
 import { amazingGrace } from './fixtures/amazing-grace.ts';
 import type { Finding, Song } from './types.ts';
@@ -129,4 +129,8 @@ test('marks point at the lines and words in the chord chart', () => {
   assert.deepEqual(marked('VERSE\nEen \t\nTwee', 'ruleTrailingSpaces'), [' \t']);
   assert.deepEqual(marked('VERSE\nEen\n\n\nTwee', 'ruleEmptyLines'), ['']);
   assert.deepEqual(marked('VERSE\nZij zei “ja” 🙌', 'ruleSpecialCharacters'), ['“', '”', '🙌']);
+});
+
+test('sung text drops chords and headers, which are English in every song', () => {
+  assert.equal(sungText('VERSE 1\n[G]Komt laten wij [D]aanbidden\n\nCHORUS\nO Koning', defaults), 'Komt laten wij aanbidden\nO Koning');
 });

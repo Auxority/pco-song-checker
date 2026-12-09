@@ -5,7 +5,8 @@ import { pageFromUrl } from './page.ts';
 import { checkSong, summarize } from './rules/check.ts';
 import { fixes, fixHeaders } from './rules/fixes.ts';
 import { defaults } from './rules/settings.ts';
-import type { Finding, Song, Status } from './rules/types.ts';
+import { sungText } from './rules/lyrics.ts';
+import type { Arrangement, Finding, Song, Status } from './rules/types.ts';
 
 const msg = (name: string, subs?: string[]) => chrome.i18n.getMessage(name, subs);
 const ask = (req: Request): Promise<Reply> => chrome.runtime.sendMessage(req).catch((e: unknown) => ({ error: String(e) }));
@@ -133,12 +134,19 @@ function render() {
   ]), footer);
 }
 
+// Detected once per load from the saved lyrics: the language rarely changes while someone edits.
+async function withLanguage(a: Arrangement): Promise<Arrangement> {
+  const text = sungText(a.chordChart, defaults);
+  return text ? { ...a, language: await chrome.i18n.detectLanguage(text).catch(() => undefined) } : a;
+}
+
 async function load() {
   const songId = page?.songId;
   if (!songId) return;
   state = null;
   render();
   const res = await ask({ type: 'loadSong', songId });
+  if ('song' in res) res.song.arrangements = await Promise.all(res.song.arrangements.map(withLanguage));
   if (songId !== page?.songId) return; // the user moved on to another song meanwhile
   state = res;
   render();

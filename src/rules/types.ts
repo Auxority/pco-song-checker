@@ -13,6 +13,8 @@ export type Arrangement = {
   controle: string | null;
   keys: Key[];
   attachments: Attachment[];
+  // What i18n.detectLanguage returns for the sung text; the content script fills it in.
+  language?: { isReliable: boolean; languages: { language: string; percentage: number }[] };
 };
 
 export type Song = {

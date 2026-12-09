@@ -21,5 +21,12 @@ export function arrangementRules(a: Arrangement, song: Song, settings: Settings)
     { rule: 'ruleLeadSheet', status: leadSheet ? 'pass' : 'error' },
     { rule: 'ruleSequence', status: a.sequence.length > 0 ? 'pass' : 'error' },
   );
+  const expected = settings.taalLanguages[song.taal?.toLowerCase() ?? ''];
+  if (expected && a.language) {
+    const top = a.language.languages[0];
+    const opposite = top && top.language !== expected && Object.values(settings.taalLanguages).includes(top.language);
+    const wrong = a.language.isReliable && opposite && top.percentage >= settings.minLanguagePercentage;
+    findings.push({ rule: 'ruleArrangementLanguage', status: wrong ? 'warning' : 'pass' });
+  }
   return findings;
 }
