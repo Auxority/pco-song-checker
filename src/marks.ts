@@ -1,4 +1,4 @@
-import { lineStarts, offsets, pieces } from './pieces.ts';
+import { changedRange, lineStarts, offsets, pieces } from './pieces.ts';
 import type { Finding, Mark, Status } from './rules/types.ts';
 
 // The lyrics editor is a plain textarea, which can't colour its text. So a copy of the text sits behind it,
@@ -155,15 +155,10 @@ function hover(x: number, y: number) {
 export function replaceText(next: string) {
   const t = textarea;
   if (!t || t.value === next) return;
-  const old = t.value;
-  let start = 0;
-  while (start < old.length && start < next.length && old[start] === next[start]) start++;
-  let tail = 0;
-  while (tail < old.length - start && tail < next.length - start && old[old.length - 1 - tail] === next[next.length - 1 - tail]) tail++;
-  const inserted = next.slice(start, next.length - tail);
+  const { start, end, inserted } = changedRange(t.value, next);
   const top = t.scrollTop;
   t.focus({ preventScroll: true });
-  t.setSelectionRange(start, old.length - tail);
+  t.setSelectionRange(start, end);
   if (!document.execCommand(inserted ? 'insertText' : 'delete', false, inserted)) {
     console.warn('[pco-song-checker] execCommand failed; fix applied without undo');
     t.value = next;
