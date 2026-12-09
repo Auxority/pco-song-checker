@@ -22,6 +22,7 @@ test('arrangement named after its Bundel', () => {
   assert.equal(status({}, 'ruleArrangementBundelName'), undefined);
   assert.equal(status({ name: 'Sela' }, 'ruleArrangementBundelName', { bundel: 'Sela' }), 'pass');
   assert.equal(status({ name: 'Live' }, 'ruleArrangementBundelName', { bundel: 'Elly & Rikkert' }), 'warning');
+  assert.equal(status({ name: 'Live' }, 'ruleArrangementBundelName', { bundel: 'sela' }), 'warning', 'the Bundel tag ignores capitals, as in the song rules');
 });
 
 test('at least one key', () => {

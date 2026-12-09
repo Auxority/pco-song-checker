@@ -1,11 +1,12 @@
 import type { Settings } from './settings.ts';
+import { inList } from './song.ts';
 import type { Arrangement, Finding, Song } from './types.ts';
 
 export function arrangementRules(a: Arrangement, song: Song, settings: Settings): Finding[] {
   const name = a.name.trim();
   const origineel = a.keys.find((k) => k.name?.trim().toLowerCase() === 'origineel');
   const findings: Finding[] = [{ rule: 'ruleArrangementName', status: name && name.toLowerCase() !== 'default' ? 'pass' : 'error' }];
-  if (song.bundel && settings.arrangementNameBundels.includes(song.bundel)) {
+  if (inList(song.bundel, settings.arrangementNameBundels)) {
     findings.push({ rule: 'ruleArrangementBundelName', status: name === song.bundel ? 'pass' : 'warning' });
   }
   const origineelMatches = origineel && origineel.startingKey + (origineel.startingMinor ? 'm' : '') === a.chordChartKey;
