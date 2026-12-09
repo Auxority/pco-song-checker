@@ -31,6 +31,8 @@ function dot(status: Status) {
 }
 
 // The button uses PCS's own button classes, so it lives in the page (slotted); the menu lives in the shadow root.
+// After an update Firefox runs the new script in open tabs next to the old, dead copy, whose elements would stay.
+for (const old of document.querySelectorAll('pco-song-checker, pco-song-checker-marks, pco-song-checker-card')) old.remove();
 const host = document.createElement('pco-song-checker');
 const root = host.attachShadow({ mode: 'open' });
 const button = el('button', { type: 'button', className: 'tds-btn tds-btn--secondary-page-header tds-btn--dropdown tds-btn--suffix' });
