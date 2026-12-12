@@ -35,6 +35,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { CWS_SERVICE_ACCOUNT_KEY: json, CWS_PUBLISHER_ID: publisher } = process.env;
   if (!zip || !json || !publisher) throw new Error('Needs a zip path, CWS_SERVICE_ACCOUNT_KEY and CWS_PUBLISHER_ID.');
   const token = await accessToken(JSON.parse(json));
+  // GitHub hides only the secrets it knows; this token is made during the run, and the job log is public.
+  console.log(`::add-mask::${token}`);
   const path = `publishers/${publisher}/items/${item}`;
 
   // Prints and returns the store's answer as text: the publish answer is only shown, never read.
