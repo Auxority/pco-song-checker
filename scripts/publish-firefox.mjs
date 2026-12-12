@@ -6,6 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const addon = 'pco-song-checker@kerkdefontein.nl';
 const api = 'https://addons.mozilla.org/api/v5/addons/';
+const jwtLifetimeSeconds = 300;
 const validationTimeout = 300_000;
 const validationPollInterval = 2000;
 const [zip, source] = process.argv.slice(2);
@@ -13,20 +14,27 @@ const { AMO_JWT_ISSUER: issuer, AMO_JWT_SECRET: secret } = process.env;
 if (!zip || !source || !issuer || !secret) throw new Error('Needs the add-on zip, the source zip, AMO_JWT_ISSUER and AMO_JWT_SECRET.');
 
 function b64url(value) {
-  return Buffer.from(JSON.stringify(value)).toString('base64url');
+  const text = JSON.stringify(value);
+  return Buffer.from(text).toString('base64url');
+}
+
+function secondsSinceEpoch() {
+  return Math.floor(Date.now() / 1000);
 }
 
 // A fresh JWT per request, because waiting for validation can outlast one JWT's 5 minutes.
 function signedJwt() {
-  const now = Math.floor(Date.now() / 1000);
+  const now = secondsSinceEpoch();
   const header = b64url({ alg: 'HS256', typ: 'JWT' });
-  const claims = b64url({ iss: issuer, iat: now, exp: now + 300 });
-  const signature = createHmac('sha256', secret).update(`${header}.${claims}`).digest('base64url');
-  return `${header}.${claims}.${signature}`;
+  const claims = b64url({ iss: issuer, iat: now, exp: now + jwtLifetimeSeconds });
+  const unsigned = `${header}.${claims}`;
+  const signature = createHmac('sha256', secret).update(unsigned).digest('base64url');
+  return `${unsigned}.${signature}`;
 }
 
 async function call(method, path, body) {
-  const headers = { Authorization: `JWT ${signedJwt()}`, Accept: 'application/json' };
+  const jwt = signedJwt();
+  const headers = { Authorization: `JWT ${jwt}`, Accept: 'application/json' };
   const res = await fetch(api + path, { method, headers, body });
   const text = await res.text();
   console.log(`${method} ${path} -> ${res.status}`);
