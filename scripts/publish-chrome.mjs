@@ -8,8 +8,9 @@ const tokenUrl = "https://oauth2.googleapis.com/token";
 const scope = "https://www.googleapis.com/auth/chromewebstore";
 const jwtLifetimeSeconds = 600;
 const [zip] = process.argv.slice(2);
-const { CWS_SERVICE_ACCOUNT_KEY: json, CWS_PUBLISHER_ID: publisher } =
-  process.env;
+// A pasted secret can carry stray spaces or a line break: AMO_JWT_SECRET did in the first v0.5.0 run.
+const json = process.env.CWS_SERVICE_ACCOUNT_KEY?.trim();
+const publisher = process.env.CWS_PUBLISHER_ID?.trim();
 if (!zip || !json || !publisher)
   throw new Error(
     "Needs a zip path, CWS_SERVICE_ACCOUNT_KEY and CWS_PUBLISHER_ID.",
