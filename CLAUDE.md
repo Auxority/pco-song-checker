@@ -11,7 +11,7 @@ Chrome and Firefox extension that checks Planning Center Services songs against 
 
 ## PCS pitfalls
 - PCS navigates with Turbo: the body is swapped without a page load, so re-check on `turbo:load`.
-- A header followed by a blank line is an intentional empty slide in ProPresenter. Never "fix" it.
+- A header with a blank line and no lyrics under it is an intentional empty slide in ProPresenter. Never "fix" it. A blank line between a header and its lyrics is an error (ruleHeaderBlankLine).
 
 ## Way of working
 - One branch and PR per change. No plans or notes in the repo.

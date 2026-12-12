@@ -216,6 +216,12 @@
   "ruleHeaderSingleNumberTitle": {
     "message": "Single header with a number"
   },
+  "ruleHeaderBlankLine": {
+    "message": "The lyrics start right under the header, without an empty line. An empty line there becomes an empty slide in ProPresenter."
+  },
+  "ruleHeaderBlankLineTitle": {
+    "message": "Empty line under a header"
+  },
   "ruleDuplicateSections": {
     "message": "Two sections with the same lyrics have different headers. Check whether that is right."
   },

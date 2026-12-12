@@ -30,6 +30,7 @@ test('Amazing Grace as it is in PCS', () => {
     ruleHeaderLabels: 'pass',
     ruleHeaderRepeated: 'pass',
     ruleHeaderSingleNumber: 'pass',
+    ruleHeaderBlankLine: 'pass',
     ruleDuplicateSections: 'pass',
     ruleBlockLines: 'error',
     ruleLineLength: 'pass',

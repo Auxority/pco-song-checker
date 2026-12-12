@@ -47,6 +47,7 @@ const chordToken = new RegExp(`${chords.source}|\\p{L}+`, 'gu');
 export const fixes: Record<string, Fix> = {
   ruleTrailingSpaces: byMarks(replace(() => '')),
   ruleEmptyLines: byMarks(() => null),
+  ruleHeaderBlankLine: byMarks(() => null),
   ruleSpecialCharacters: byMarks((line, start, end) => (plain[line.slice(start, end)] ? replace((c) => plain[c]!)(line, start, end) : cut(line, start, end))),
   ruleRepeatMarkers: byMarks(cut),
   ruleDirections: byMarks(cut),

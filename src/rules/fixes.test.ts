@@ -14,6 +14,10 @@ function fix(chordChart: string, rule: string) {
   return fixed;
 }
 
+test('the blank line between a header and its lyrics goes, an empty section stays', () => {
+  assert.equal(fix('VERSE 1\n\nEen\nTwee\n\nINTRO\n\nVERSE 2\n\n\nDrie', 'ruleHeaderBlankLine'), 'VERSE 1\nEen\nTwee\n\nINTRO\n\nVERSE 2\nDrie');
+});
+
 test('trailing spaces are removed', () => {
   assert.equal(fix('VERSE \nHeer U bent goed  \nen trouw\t', 'ruleTrailingSpaces'), 'VERSE\nHeer U bent goed\nen trouw');
 });
@@ -61,5 +65,5 @@ test('a number used twice is renumbered', () => {
 });
 
 test('rules without a safe fix have none', () => {
-  assert.deepEqual(Object.keys(fixes).sort(), ['ruleCanonDash', 'ruleChordBrackets', 'ruleDirections', 'ruleDivineNames', 'ruleEmptyLines', 'ruleHeaderLabels', 'ruleHeaderRepeated', 'ruleHeaderSingleNumber', 'ruleRepeatMarkers', 'ruleSpecialCharacters', 'ruleTrailingSpaces']);
+  assert.deepEqual(Object.keys(fixes).sort(), ['ruleCanonDash', 'ruleChordBrackets', 'ruleDirections', 'ruleDivineNames', 'ruleEmptyLines', 'ruleHeaderBlankLine', 'ruleHeaderLabels', 'ruleHeaderRepeated', 'ruleHeaderSingleNumber', 'ruleRepeatMarkers', 'ruleSpecialCharacters', 'ruleTrailingSpaces']);
 });

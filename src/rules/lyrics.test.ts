@@ -27,6 +27,7 @@ test('Amazing Grace: English blocks of 4 lines are too long, the rest passes', (
     ruleHeaderLabels: 'pass',
     ruleHeaderRepeated: 'pass',
     ruleHeaderSingleNumber: 'pass',
+    ruleHeaderBlankLine: 'pass',
     ruleDuplicateSections: 'pass',
     ruleBlockLines: 'error',
     ruleLineLength: 'pass',
@@ -74,6 +75,15 @@ test('blocks have at most 4 lines in Dutch and 2 in other languages', () => {
 test('a header followed by a blank line is an intentional empty slide', () => {
   const findings = check('INTRO\n\nVERSE\nEen\nTwee');
   assert.ok(findings.every((f) => f.status === 'pass'), JSON.stringify(findings));
+});
+
+test('a blank line between a header and its lyrics is an error: ProPresenter shows an empty slide', () => {
+  assert.deepEqual(find(check('VERSE 1\n\nEen\nTwee'), 'ruleHeaderBlankLine'), { rule: 'ruleHeaderBlankLine', status: 'error', details: ['VERSE 1'] });
+  assert.deepEqual(marked('VERSE 1\n\n\nEen', 'ruleHeaderBlankLine'), ['', '']);
+  assert.equal(status('VERSE\n\n[C] [G]\nEen', 'ruleHeaderBlankLine'), 'error', 'a chord-only line is no lyrics');
+  for (const chart of ['INTRO\n\nVERSE\nEen', 'VERSE\nEen\n\nOUTRO\n', 'INTRO\n\n[C] [G] [C]\n\nVERSE\nEen', 'VERSE\nEen\n\nTwee']) {
+    assert.equal(status(chart, 'ruleHeaderBlankLine'), 'pass', chart);
+  }
 });
 
 test('lines over 44 characters: a warning, an error in a full block', () => {
