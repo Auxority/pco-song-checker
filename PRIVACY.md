@@ -20,4 +20,4 @@ The extension only talks to Planning Center (`api.planningcenteronline.com`), to
 
 ## Contact
 
-Questions or problems: https://github.com/Auxority/pco-song-checker/issues
+Questions or problems: https://github.com/De-Fontein/pco-song-checker/issues
