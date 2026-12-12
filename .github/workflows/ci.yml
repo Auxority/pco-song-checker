@@ -55,3 +55,46 @@ jobs:
         run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes pco-song-checker-*.zip
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # Sends the release zips to both stores after a reviewer approves the "stores" environment.
+  # One job per store, so a failed upload can be re-run without sending the other store the same version twice.
+  publish-chrome:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: stores
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: gh release download "$GITHUB_REF_NAME" -p "pco-song-checker-chrome-$GITHUB_REF_NAME.zip"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: node scripts/publish-chrome.mjs "pco-song-checker-chrome-$GITHUB_REF_NAME.zip"
+        env:
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+
+  publish-firefox:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: stores
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: gh release download "$GITHUB_REF_NAME" -p "pco-song-checker-firefox-$GITHUB_REF_NAME.zip" -p "pco-song-checker-source-$GITHUB_REF_NAME.zip"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # Returns once AMO has the version; review happens afterwards.
+      - run: node scripts/publish-firefox.mjs "pco-song-checker-firefox-$GITHUB_REF_NAME.zip" "pco-song-checker-source-$GITHUB_REF_NAME.zip"
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
