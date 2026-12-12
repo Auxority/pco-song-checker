@@ -67,6 +67,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
       - run: gh release download "$GITHUB_REF_NAME" -p "pco-song-checker-chrome-$GITHUB_REF_NAME.zip"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -84,6 +87,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
       - run: gh release download "$GITHUB_REF_NAME" -p "pco-song-checker-firefox-$GITHUB_REF_NAME.zip" -p "pco-song-checker-source-$GITHUB_REF_NAME.zip"
         env:
           GH_TOKEN: ${{ github.token }}

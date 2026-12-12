@@ -1,55 +1,50 @@
-// Uploads a zip to addons.mozilla.org as a new listed version, with the source zip for review.
-// The same AMO API v5 calls as `web-ext sign`, without its 380 packages.
+// Uploads a zip to addons.mozilla.org as a new listed version, with the source zip for review (AMO API v5).
 // Usage: AMO_JWT_ISSUER=<key> AMO_JWT_SECRET=<secret> node scripts/publish-firefox.mjs <add-on zip> <source zip>
 import { createHmac } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { pathToFileURL } from 'node:url';
 
 const addon = 'pco-song-checker@kerkdefontein.nl';
 const api = 'https://addons.mozilla.org/api/v5/addons/';
+const [zip, source] = process.argv.slice(2);
+const { AMO_JWT_ISSUER: issuer, AMO_JWT_SECRET: secret } = process.env;
+if (!zip || !source || !issuer || !secret) throw new Error('Needs the add-on zip, the source zip, AMO_JWT_ISSUER and AMO_JWT_SECRET.');
+
 const b64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
 // AMO wants a fresh JWT per request, signed with the API secret.
-export function token(issuer, secret, now = Math.floor(Date.now() / 1000)) {
+function token() {
+  const now = Math.floor(Date.now() / 1000);
   const unsigned = `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url({ iss: issuer, iat: now, exp: now + 300 })}`;
   return `${unsigned}.${createHmac('sha256', secret).update(unsigned).digest('base64url')}`;
 }
 
-async function form(fields) {
-  const data = new FormData();
-  for (const [name, value] of Object.entries(fields)) {
-    if (value.path) data.set(name, new Blob([await readFile(value.path)]), basename(value.path));
-    else data.set(name, value);
-  }
-  return data;
-}
-
-async function call(auth, method, path, body) {
-  const headers = { Authorization: `JWT ${token(auth.issuer, auth.secret)}`, Accept: 'application/json' };
-  if (typeof body === 'string') headers['Content-Type'] = 'application/json';
-  const res = await fetch(api + path, { method, headers, body });
+async function call(method, path, body) {
+  const res = await fetch(api + path, { method, body, headers: { Authorization: `JWT ${token()}`, Accept: 'application/json' } });
   const text = await res.text();
   console.log(`${method} ${path} -> ${res.status}`);
   if (!res.ok) throw new Error(`AMO answered ${res.status}: ${text}`);
   return JSON.parse(text);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [zip, source] = process.argv.slice(2);
-  const auth = { issuer: process.env.AMO_JWT_ISSUER, secret: process.env.AMO_JWT_SECRET };
-  if (!zip || !source || !auth.issuer || !auth.secret) throw new Error('Needs the add-on zip, the source zip, AMO_JWT_ISSUER and AMO_JWT_SECRET.');
+const uploadForm = new FormData();
+uploadForm.set('channel', 'listed');
+uploadForm.set('upload', new Blob([await readFile(zip)]), basename(zip));
+let upload = await call('POST', 'upload/', uploadForm);
 
-  let upload = await call(auth, 'POST', 'upload/', await form({ channel: 'listed', upload: { path: zip } }));
-  // AMO validates the upload first; this usually takes seconds.
-  for (const start = Date.now(); !upload.processed; upload = await call(auth, 'GET', `upload/${upload.uuid}/`)) {
-    if (Date.now() - start > 300_000) throw new Error('AMO did not finish validating within 5 minutes.');
-    await sleep(2000);
-  }
-  if (!upload.valid) throw new Error(`Validation failed: ${JSON.stringify(upload.validation, null, 2)}`);
-
-  const { version } = await call(auth, 'PUT', `addon/${addon}/`, JSON.stringify({ version: { upload: upload.uuid } }));
-  await call(auth, 'PATCH', `addon/${addon}/versions/${version.id}/`, await form({ source: { path: source } }));
-  console.log(`Submitted ${version.version} for review: ${version.edit_url}`);
+// AMO validates the upload first; this usually takes seconds.
+const deadline = Date.now() + 300_000;
+while (!upload.processed) {
+  if (Date.now() > deadline) throw new Error('AMO did not finish validating within 5 minutes.');
+  await sleep(2000);
+  upload = await call('GET', `upload/${upload.uuid}/`);
 }
+if (!upload.valid) throw new Error(`Validation failed: ${JSON.stringify(upload.validation, null, 2)}`);
+
+// One request, so a version never exists without the source zip its review needs.
+const versionForm = new FormData();
+versionForm.set('upload', upload.uuid);
+versionForm.set('source', new Blob([await readFile(source)]), basename(source));
+const version = await call('POST', `addon/${addon}/versions/`, versionForm);
+console.log(`Submitted version ${version.version} (id ${version.id}) for review.`);

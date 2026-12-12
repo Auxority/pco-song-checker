@@ -30,21 +30,23 @@ async function accessToken(key) {
   return (await res.json()).access_token;
 }
 
-async function call(url, token, body) {
-  const res = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body });
-  const text = await res.text();
-  console.log(`${url.replace(api, '')} -> ${res.status} ${text}`);
-  if (!res.ok) throw new Error(`Chrome Web Store answered ${res.status}`);
-  return text ? JSON.parse(text) : {};
-}
-
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [zip] = process.argv.slice(2);
   const { CWS_SERVICE_ACCOUNT_KEY: json, CWS_PUBLISHER_ID: publisher } = process.env;
   if (!zip || !json || !publisher) throw new Error('Needs a zip path, CWS_SERVICE_ACCOUNT_KEY and CWS_PUBLISHER_ID.');
   const token = await accessToken(JSON.parse(json));
   const path = `publishers/${publisher}/items/${item}`;
-  const upload = await call(`${api}/upload/v2/${path}:upload`, token, await readFile(zip));
-  if (upload.uploadState === 'FAILED') throw new Error('Upload failed, see the answer above.');
-  await call(`${api}/v2/${path}:publish`, token);
+
+  // Prints and returns the store's answer as text: the publish answer is only shown, never read.
+  const call = async (url, body) => {
+    const res = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body });
+    const text = await res.text();
+    console.log(`${url.replace(api, '')} -> ${res.status} ${text}`);
+    if (!res.ok) throw new Error(`Chrome Web Store answered ${res.status}`);
+    return text;
+  };
+
+  const upload = JSON.parse(await call(`${api}/upload/v2/${path}:upload`, await readFile(zip)));
+  if (upload.uploadState !== 'SUCCEEDED') throw new Error('The upload was not accepted, see the answer above.');
+  await call(`${api}/v2/${path}:publish`);
 }
