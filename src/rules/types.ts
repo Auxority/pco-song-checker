@@ -1,8 +1,20 @@
-export type Attachment = { filename: string; pcoType: string; contentType: string | null };
+export type Attachment = {
+  filename: string;
+  pcoType: string;
+  contentType: string | null;
+};
 
-export type Key = { name: string | null; startingKey: string; startingMinor: boolean; attachments: Attachment[] };
+export type Key = {
+  name: string | null;
+  startingKey: string;
+  startingMinor: boolean;
+  attachments: Attachment[];
+};
 
-export type Language = { isReliable: boolean; languages: { language: string; percentage: number }[] };
+export type Language = {
+  isReliable: boolean;
+  languages: { language: string; percentage: number }[];
+};
 
 export type Arrangement = {
   id: string;
@@ -30,14 +42,25 @@ export type Song = {
   arrangements: Arrangement[];
 };
 
-export type Status = 'pass' | 'warning' | 'error' | 'info';
+export type Status = "pass" | "warning" | "error" | "info";
 
 // A place in the chord chart: line index, and start and end within that line (string indices, as the editor counts).
 export type Mark = { line: number; start: number; end: number };
 
 // rule is a message name in _locales; details are values from the song, not text to translate.
-export type Finding = { rule: string; status: Status; details?: string[]; marks?: Mark[] };
+export type Finding = {
+  rule: string;
+  status: Status;
+  details?: string[];
+  marks?: Mark[];
+};
 
-export const found = (rule: string, status: 'warning' | 'error' | 'info', details: string[], marks: Mark[]): Finding =>
-  details.length ? { rule, status, details, marks } : { rule, status: 'pass' };
-export const flag = (rule: string, marks: Mark[]): Finding => (marks.length ? { rule, status: 'warning', marks } : { rule, status: 'pass' });
+export const found = (
+  rule: string,
+  status: "warning" | "error" | "info",
+  details: string[],
+  marks: Mark[],
+): Finding =>
+  details.length ? { rule, status, details, marks } : { rule, status: "pass" };
+export const flag = (rule: string, marks: Mark[]): Finding =>
+  marks.length ? { rule, status: "warning", marks } : { rule, status: "pass" };

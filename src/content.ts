@@ -1,20 +1,34 @@
-import css from './panel.css';
-import type { Reply, Request } from './background.ts';
-import { clearMarks, replaceText, selectMark, showMarks } from './marks.ts';
-import { pageFromUrl } from './page.ts';
-import { checkSong, summarize } from './rules/check.ts';
-import { fixes } from './rules/fixes.ts';
-import { defaults } from './rules/settings.ts';
-import type { Finding, Song, Status } from './rules/types.ts';
-import { dot } from './status.ts';
+import css from "./panel.css";
+import type { Reply, Request } from "./background.ts";
+import { clearMarks, replaceText, selectMark, showMarks } from "./marks.ts";
+import { pageFromUrl } from "./page.ts";
+import { checkSong, summarize } from "./rules/check.ts";
+import { fixes } from "./rules/fixes.ts";
+import { defaults } from "./rules/settings.ts";
+import type { Finding, Song, Status } from "./rules/types.ts";
+import { dot } from "./status.ts";
 
-const msg = (name: string, subs?: string[]) => chrome.i18n.getMessage(name, subs);
-const ask = (req: Request): Promise<Reply> => chrome.runtime.sendMessage(req).catch((e: unknown) => ({ kind: 'failed', error: String(e) }));
-const statusText: Record<Status, string> = { error: 'statusError', warning: 'statusWarning', info: 'statusInfo', pass: '' };
+const msg = (name: string, subs?: string[]) =>
+  chrome.i18n.getMessage(name, subs);
+const ask = (req: Request): Promise<Reply> =>
+  chrome.runtime
+    .sendMessage(req)
+    .catch((e: unknown) => ({ kind: "failed", error: String(e) }));
+const statusText: Record<Status, string> = {
+  error: "statusError",
+  warning: "statusWarning",
+  info: "statusInfo",
+  pass: "",
+};
 // A pass dot sits next to text that says it all; the others tell screen readers what they mean.
-const statusDot = (status: Status) => dot(status, status === 'pass' ? '' : msg(statusText[status]));
+const statusDot = (status: Status) =>
+  dot(status, status === "pass" ? "" : msg(statusText[status]));
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]) {
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  props: Partial<HTMLElementTagNameMap[K]> = {},
+  ...children: (Node | string)[]
+) {
   const e = Object.assign(document.createElement(tag), props);
   e.append(...children);
   return e;
@@ -22,26 +36,43 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
 
 // The button uses PCS's own button classes, so it lives in the page (slotted); the menu lives in the shadow root.
 // After an update Firefox runs the new script in open tabs next to the old, dead copy, whose elements would stay.
-for (const old of document.querySelectorAll('pco-song-checker, pco-song-checker-marks, pco-song-checker-card')) old.remove();
-const host = document.createElement('pco-song-checker');
-const root = host.attachShadow({ mode: 'open' });
-const button = el('button', { type: 'button', className: 'tds-btn tds-btn--secondary-page-header tds-btn--dropdown tds-btn--suffix' });
-button.style.whiteSpace = 'nowrap';
-button.setAttribute('aria-haspopup', 'true');
-button.setAttribute('aria-expanded', 'false');
+for (const old of document.querySelectorAll(
+  "pco-song-checker, pco-song-checker-marks, pco-song-checker-card",
+))
+  old.remove();
+const host = document.createElement("pco-song-checker");
+const root = host.attachShadow({ mode: "open" });
+const button = el("button", {
+  type: "button",
+  className:
+    "tds-btn tds-btn--secondary-page-header tds-btn--dropdown tds-btn--suffix",
+});
+button.style.whiteSpace = "nowrap";
+button.setAttribute("aria-haspopup", "true");
+button.setAttribute("aria-expanded", "false");
 host.append(button);
-const menu = el('div', { className: 'menu', hidden: true });
-root.append(el('style', { textContent: css }), el('slot'), menu);
+const menu = el("div", { className: "menu", hidden: true });
+root.append(el("style", { textContent: css }), el("slot"), menu);
 
 // A sign-in answer is never stored here; render shows it as loading, since a load follows it at once.
-let state: Reply | { kind: 'loading' } = { kind: 'loading' };
+let state: Reply | { kind: "loading" } = { kind: "loading" };
 let page = pageFromUrl(location.href);
 // The lyrics editor's text box, or null on any other page.
-const editor = () => (page?.editor ? document.querySelector<HTMLTextAreaElement>('textarea#arrangement_chord_chart') : null);
+const editor = () =>
+  page?.editor
+    ? document.querySelector<HTMLTextAreaElement>(
+        "textarea#arrangement_chord_chart",
+      )
+    : null;
 
 function setButton(status: Status | null, label: string) {
   // PCS's own caret from the Actions button, so both buttons match.
-  const caret = document.querySelector('.tds-page-header__actions > :not(pco-song-checker) svg.suffix')?.cloneNode(true) ?? el('span', { textContent: ' ▾' });
+  const caret =
+    document
+      .querySelector(
+        ".tds-page-header__actions > :not(pco-song-checker) svg.suffix",
+      )
+      ?.cloneNode(true) ?? el("span", { textContent: " ▾" });
   button.replaceChildren(...(status ? [statusDot(status)] : []), label, caret);
 }
 
@@ -49,64 +80,106 @@ function setButton(status: Status | null, label: string) {
 const picked = new Map<string, number>();
 
 function findingRow(f: Finding) {
-  const count = f.details && f.details.length > 1 ? ` (${f.details.length})` : '';
-  const more = el('div', { className: 'more' }, msg(f.rule));
-  if (f.details?.length) more.append(el('ul', {}, ...f.details.map((d) => el('li', { textContent: d }))));
-  const summary = el('summary', {}, statusDot(f.status), el('span', { className: 'title' }, msg(`${f.rule}Title`) + count));
+  const count =
+    f.details && f.details.length > 1 ? ` (${f.details.length})` : "";
+  const more = el("div", { className: "more" }, msg(f.rule));
+  if (f.details?.length)
+    more.append(
+      el("ul", {}, ...f.details.map((d) => el("li", { textContent: d }))),
+    );
+  const summary = el(
+    "summary",
+    {},
+    statusDot(f.status),
+    el("span", { className: "title" }, msg(`${f.rule}Title`) + count),
+  );
   const fix = fixOf(f);
-  if (fix) summary.append(el('button', { type: 'button', className: 'fix', textContent: msg('fix'), onclick: (e) => {
-    e.preventDefault(); // not the summary's own click: that opens the row and selects a mark
-    e.stopPropagation();
-    fix();
-  } }));
-  const marks = editor() ? f.marks ?? [] : [];
-  if (marks.length) summary.addEventListener('click', () => {
-    const next = ((picked.get(f.rule) ?? -1) + 1) % marks.length;
-    picked.set(f.rule, next);
-    selectMark(marks[next]!);
-  });
-  return el('details', {}, summary, more);
+  if (fix)
+    summary.append(
+      el("button", {
+        type: "button",
+        className: "fix",
+        textContent: msg("fix"),
+        onclick: (e) => {
+          e.preventDefault(); // not the summary's own click: that opens the row and selects a mark
+          e.stopPropagation();
+          fix();
+        },
+      }),
+    );
+  const marks = editor() ? (f.marks ?? []) : [];
+  if (marks.length)
+    summary.addEventListener("click", () => {
+      const next = ((picked.get(f.rule) ?? -1) + 1) % marks.length;
+      picked.set(f.rule, next);
+      selectMark(marks[next]!);
+    });
+  return el("details", {}, summary, more);
 }
 
 // In the editor the lyrics and the original key are checked as they are on screen, before PCS has saved them.
 function asOnScreen(song: Song): Song {
   const text = editor();
-  const key = document.querySelector<HTMLSelectElement>('select[name="arrangement[chord_chart_key]"]');
+  const key = document.querySelector<HTMLSelectElement>(
+    'select[name="arrangement[chord_chart_key]"]',
+  );
   if (!text) return song;
-  return { ...song, arrangements: song.arrangements.map((a) => (a.id === page?.arrangementId ? { ...a, chordChart: text.value, chordChartKey: key?.value ?? a.chordChartKey } : a)) };
+  return {
+    ...song,
+    arrangements: song.arrangements.map((a) =>
+      a.id === page?.arrangementId
+        ? {
+            ...a,
+            chordChart: text.value,
+            chordChartKey: key?.value ?? a.chordChartKey,
+          }
+        : a,
+    ),
+  };
 }
 
 // Fixes only in the editor, where they work like typing. They run on the text as it is at the click, since the
 // user may have typed after the last check.
 function fixOf(f: Finding) {
   const fix = fixes[f.rule];
-  if (!fix || f.status === 'pass' || !editor() || state.kind !== 'loaded') return undefined;
+  if (!fix || f.status === "pass" || !editor() || state.kind !== "loaded")
+    return undefined;
   const song = state.song;
   return () => {
     const text = editor();
-    const fresh = summarize(checkSong(asOnScreen(song)), page?.arrangementId).arrangements[0]?.findings.find((x) => x.rule === f.rule);
-    if (text && fresh && fresh.status !== 'pass') replaceText(fix(text.value, fresh, defaults));
+    const fresh = summarize(
+      checkSong(asOnScreen(song)),
+      page?.arrangementId,
+    ).arrangements[0]?.findings.find((x) => x.rule === f.rule);
+    if (text && fresh && fresh.status !== "pass")
+      replaceText(fix(text.value, fresh, defaults));
     render();
   };
 }
 
 // After an update Chrome cuts open tabs off from the extension and every chrome.* call throws, so this text is read now.
-const reloadText = msg('reloadPage');
+const reloadText = msg("reloadPage");
 
 function render() {
   if (!host.isConnected) place(); // PCS's editor header is rendered by React, which may drop the button
   if (!chrome.runtime?.id) return showOnly(reloadText);
   switch (state.kind) {
-    case 'loading':
-    case 'signedIn':
-      return showOnly(msg('checkLoading'));
-    case 'signedOut':
-      return showOnly(msg('checkSignIn'));
-    case 'failed':
+    case "loading":
+    case "signedIn":
+      return showOnly(msg("checkLoading"));
+    case "signedOut":
+      return showOnly(msg("checkSignIn"));
+    case "failed":
       clearMarks();
-      setButton(null, msg('checkFailed'));
-      return menu.replaceChildren(el('p', { className: 'error', textContent: msg('checkError', [state.error]) }), footer());
-    case 'loaded':
+      setButton(null, msg("checkFailed"));
+      return menu.replaceChildren(
+        el("p", {
+          className: "error",
+          textContent: msg("checkError", [state.error]),
+        }),
+        footer(),
+      );
+    case "loaded":
       return showReport(state.song);
   }
 }
@@ -119,38 +192,89 @@ function showOnly(label: string) {
 }
 
 function footer(ccliNumber: number | null = null) {
-  const f = el('div', { className: 'footer' }, el('button', { type: 'button', textContent: msg('checkAgain'), onclick: () => load() }));
-  if (ccliNumber) f.append(el('a', { href: `https://songselect.ccli.com/songs/${ccliNumber}`, target: '_blank', rel: 'noopener', textContent: msg('checkSongSelect') }));
+  const f = el(
+    "div",
+    { className: "footer" },
+    el("button", {
+      type: "button",
+      textContent: msg("checkAgain"),
+      onclick: () => load(),
+    }),
+  );
+  if (ccliNumber)
+    f.append(
+      el("a", {
+        href: `https://songselect.ccli.com/songs/${ccliNumber}`,
+        target: "_blank",
+        rel: "noopener",
+        textContent: msg("checkSongSelect"),
+      }),
+    );
   return f;
 }
 
 function showReport(saved: Song) {
-  const { song, arrangements, errors, warnings } = summarize(checkSong(asOnScreen(saved)), page?.arrangementId);
+  const { song, arrangements, errors, warnings } = summarize(
+    checkSong(asOnScreen(saved)),
+    page?.arrangementId,
+  );
   const inLyrics = (f: Finding) => !!f.marks?.length;
   const text = editor();
-  const marked = text ? arrangements.flatMap((a) => a.findings.filter(inLyrics)) : [];
-  if (text) showMarks(text, marked, (f) => ({ title: msg(`${f.rule}Title`), text: msg(f.rule), fix: fixOf(f) }));
+  const marked = text
+    ? arrangements.flatMap((a) => a.findings.filter(inLyrics))
+    : [];
+  if (text)
+    showMarks(text, marked, (f) => ({
+      title: msg(`${f.rule}Title`),
+      text: msg(f.rule),
+      fix: fixOf(f),
+    }));
   else clearMarks();
   const shown = [
-    ...(text ? [{ title: msg('checkInLyrics'), findings: marked }] : []),
-    { title: msg('checkSong'), findings: song },
-    ...arrangements.map((a) => ({ title: a.name, findings: text ? a.findings.filter((f) => !inLyrics(f)) : a.findings })),
+    ...(text ? [{ title: msg("checkInLyrics"), findings: marked }] : []),
+    { title: msg("checkSong"), findings: song },
+    ...arrangements.map((a) => ({
+      title: a.name,
+      findings: text ? a.findings.filter((f) => !inLyrics(f)) : a.findings,
+    })),
   ];
-  const label = [errors && msg('checkMust', [String(errors)]), warnings && msg('checkShould', [String(warnings)])].filter(Boolean).join(' · ');
-  setButton(errors ? 'error' : warnings ? 'warning' : 'pass', label || msg('checkAllGood'));
-  menu.replaceChildren(...shown.flatMap((g) => [
-    el('h3', { textContent: g.title }),
-    ...g.findings.filter((f) => f.status !== 'pass').map(findingRow),
-    ...(g.findings.some((f) => f.status === 'pass') ? [el('p', { className: 'passed', textContent: '✓ ' + msg('checkPassed', [String(g.findings.filter((f) => f.status === 'pass').length)]) })] : []),
-  ]), footer(saved.ccliNumber));
+  const label = [
+    errors && msg("checkMust", [String(errors)]),
+    warnings && msg("checkShould", [String(warnings)]),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  setButton(
+    errors ? "error" : warnings ? "warning" : "pass",
+    label || msg("checkAllGood"),
+  );
+  menu.replaceChildren(
+    ...shown.flatMap((g) => [
+      el("h3", { textContent: g.title }),
+      ...g.findings.filter((f) => f.status !== "pass").map(findingRow),
+      ...(g.findings.some((f) => f.status === "pass")
+        ? [
+            el("p", {
+              className: "passed",
+              textContent:
+                "✓ " +
+                msg("checkPassed", [
+                  String(g.findings.filter((f) => f.status === "pass").length),
+                ]),
+            }),
+          ]
+        : []),
+    ]),
+    footer(saved.ccliNumber),
+  );
 }
 
 async function load() {
   const songId = page?.songId;
   if (!songId) return;
-  state = { kind: 'loading' };
+  state = { kind: "loading" };
   render();
-  const res = await ask({ type: 'loadSong', songId });
+  const res = await ask({ type: "loadSong", songId });
   if (songId !== page?.songId) return; // the user moved on to another song meanwhile
   state = res;
   render();
@@ -158,40 +282,47 @@ async function load() {
 
 function toggle(open = menu.hidden) {
   menu.hidden = !open;
-  button.setAttribute('aria-expanded', String(open));
+  button.setAttribute("aria-expanded", String(open));
 }
 
-button.addEventListener('click', async () => {
-  if (state.kind !== 'signedOut') return toggle();
+button.addEventListener("click", async () => {
+  if (state.kind !== "signedOut") return toggle();
   button.disabled = true;
-  const res = await ask({ type: 'signIn' });
+  const res = await ask({ type: "signIn" });
   button.disabled = false;
   // A closed sign-in window is an error too; stay signed out and keep the reason in the tooltip.
-  button.title = res.kind === 'failed' ? msg('signInFailed', [res.error]) : '';
-  if (res.kind !== 'failed') load();
+  button.title = res.kind === "failed" ? msg("signInFailed", [res.error]) : "";
+  if (res.kind !== "failed") load();
 });
-document.addEventListener('click', (e) => { if (!e.composedPath().includes(host)) toggle(false); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
+document.addEventListener("click", (e) => {
+  if (!e.composedPath().includes(host)) toggle(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") toggle(false);
+});
 
 // Next to PCS's Actions button; viewers get no Actions, so then at the right of the title bar.
 // In the editor, left of "Create PDFs", found through the Back link to the arrangement. Without a header, floating.
 function place() {
-  const actions = document.querySelector('.tds-page-header__actions');
-  const titleBar = document.querySelector('.tds-page-header__title-bar');
-  const editorBar = page?.editor ? document.querySelector(`a[href="/songs/${page.songId}/arrangements/${page.arrangementId}"]`)?.nextElementSibling : null;
-  host.classList.toggle('floating', !actions && !titleBar && !editorBar);
-  host.classList.toggle('pcsc-editor', !!editorBar);
+  const actions = document.querySelector(".tds-page-header__actions");
+  const titleBar = document.querySelector(".tds-page-header__title-bar");
+  const editorBar = page?.editor
+    ? document.querySelector(
+        `a[href="/songs/${page.songId}/arrangements/${page.arrangementId}"]`,
+      )?.nextElementSibling
+    : null;
+  host.classList.toggle("floating", !actions && !titleBar && !editorBar);
+  host.classList.toggle("pcsc-editor", !!editorBar);
   if (editorBar) editorBar.prepend(host);
   else if (actions) {
     actions.prepend(host);
     // PCS's Actions wrapper is 100% wide, so with wrapping on it would drop below our button.
-    (actions as HTMLElement).style.flexWrap = 'nowrap';
-  }
-  else if (titleBar) titleBar.append(host);
+    (actions as HTMLElement).style.flexWrap = "nowrap";
+  } else if (titleBar) titleBar.append(host);
   else document.documentElement.append(host);
 }
 
-let lastUrl = '';
+let lastUrl = "";
 
 function update() {
   if (location.href === lastUrl && host.isConnected) return; // turbo:load also fires for the first page
@@ -201,7 +332,7 @@ function update() {
   page = pageFromUrl(location.href);
   picked.clear();
   if (!page) {
-    state = { kind: 'loading' };
+    state = { kind: "loading" };
     clearMarks();
     return host.remove();
   }
@@ -210,20 +341,25 @@ function update() {
   toggle(false);
   // Song and arrangement pages of one song share the loaded data; each load costs 4 + 4 per arrangement API calls.
   // After the editor the lyrics have changed, so then it loads again.
-  if (page.songId === songId && state.kind === 'loaded' && !leftEditor) render();
+  if (page.songId === songId && state.kind === "loaded" && !leftEditor)
+    render();
   else load();
 }
 
 // Checks again shortly after typing stops; reading the text never changes it, so saving is untouched.
 let typing = 0;
-document.addEventListener('input', (e) => {
+document.addEventListener("input", (e) => {
   if (e.target !== editor()) return;
   clearTimeout(typing);
   typing = setTimeout(render, 500);
 });
-document.addEventListener('change', (e) => {
-  if (editor() && (e.target as Element).matches('select[name="arrangement[chord_chart_key]"]')) render();
+document.addEventListener("change", (e) => {
+  if (
+    editor() &&
+    (e.target as Element).matches('select[name="arrangement[chord_chart_key]"]')
+  )
+    render();
 });
 
 update();
-document.addEventListener('turbo:load', update);
+document.addEventListener("turbo:load", update);

@@ -12,7 +12,7 @@ Mainly worship leaders and song admins. Admins know most rules but forget the sm
 
 - Chrome and Firefox extension.
 - Reads songs and arrangements through the PCO API, signing in with OAuth (PKCE, its own "Public" app).
-- Shows a panel on the song page and the arrangement page that lists every rule as passed, warning (orange, *should*) or error (red, *must*).
+- Shows a panel on the song page and the arrangement page that lists every rule as passed, warning (orange, _should_) or error (red, _must_).
 - Highlights problems inline in the lyrics & chords editor, with a fix button where a fix is safe. The editor saves by itself after typing, so a fix is saved right away too. Fixes work like typing, so Ctrl+Z undoes them.
 - Never blocks saving. Admins catch what slips through with the Controle tag.
 - English only, with all texts in `_locales/en/messages.json` so other languages can be added later.
@@ -20,73 +20,73 @@ Mainly worship leaders and song admins. Admins know most rules but forget the sm
 
 ## Song rules
 
-- The CCLI number is filled in. *(must)* Songs with Bundel "Eigen" or "Publiek domein" are exempt, but then the author must be named.
+- The CCLI number is filled in. _(must)_ Songs with Bundel "Eigen" or "Publiek domein" are exempt, but then the author must be named.
 - The panel links to the song on SongSelect (`songselect.ccli.com/songs/<number>`), so you can check that the title matches CCLI. Commas and capitals may differ.
-- Copyright and author are filled in. *(must)*
-- Noise from CCLI is removed from the copyright text: spaces at the start or end, a duplicated "©" or "Copyright", and "Resterende deel is niet aangesloten" or its English version "Remaining portion is unaffiliated". *(fix)*
+- Copyright and author are filled in. _(must)_
+- Noise from CCLI is removed from the copyright text: spaces at the start or end, a duplicated "©" or "Copyright", and "Resterende deel is niet aangesloten" or its English version "Remaining portion is unaffiliated". _(fix)_
 - A copyright split into "Words: …" and "Music: …" is highlighted, so a person can simplify it.
 - Opwekking songs (also Kids and Tieners) show a reminder: take the lead sheet, lyrics and tempo from Opwekking, not CCLI.
 
 ## Arrangement rules
 
-- The arrangement has a name, and it isn't "Default". *(must)*
-- For Opwekking, Opwekking Kids, Opwekking Tieners, Sela, Elly & Rikkert and Johannes de Heer, the arrangement has exactly the Bundel's name. *(should)*
-- Controle isn't "Done" while errors are still open. *(must)*
-- There is at least one key. *(must)* One key is called "Origineel", and it matches the "Original Key" set in the lyrics & chords editor. *(should)*
-- BPM is filled in and above 0, and the time signature is filled in. *(must)*
-- There is a YouTube link or an mp3. Spotify doesn't count, because Music Stand can't play it. *(must)*
-- The lead sheet, an uploaded PDF, is on the "Origineel" key, because Music Stand shows the files of the key chosen in the service. The lyrics and chord chart PDFs that PCS makes itself don't count. *(must)*
-- There is a sequence. *(must)*
-- The lyrics are in the song's Taal: an arrangement sung in Dutch belongs under a Dutch song, one sung in English under an English song, so the language rules and the CCLI report fit what is sung. The browser detects the language of the lyrics, without headers and chords. Only a reliable result of at least 70% Dutch for an English song, or English for a Dutch song, counts. Overig is not checked. *(should)*
+- The arrangement has a name, and it isn't "Default". _(must)_
+- For Opwekking, Opwekking Kids, Opwekking Tieners, Sela, Elly & Rikkert and Johannes de Heer, the arrangement has exactly the Bundel's name. _(should)_
+- Controle isn't "Done" while errors are still open. _(must)_
+- There is at least one key. _(must)_ One key is called "Origineel", and it matches the "Original Key" set in the lyrics & chords editor. _(should)_
+- BPM is filled in and above 0, and the time signature is filled in. _(must)_
+- There is a YouTube link or an mp3. Spotify doesn't count, because Music Stand can't play it. _(must)_
+- The lead sheet, an uploaded PDF, is on the "Origineel" key, because Music Stand shows the files of the key chosen in the service. The lyrics and chord chart PDFs that PCS makes itself don't count. _(must)_
+- There is a sequence. _(must)_
+- The lyrics are in the song's Taal: an arrangement sung in Dutch belongs under a Dutch song, one sung in English under an English song, so the language rules and the CCLI report fit what is sung. The browser detects the language of the lyrics, without headers and chords. Only a reliable result of at least 70% Dutch for an English song, or English for a Dutch song, counts. Overig is not checked. _(should)_
 
 ## Sequence rules
 
-- Every item in the sequence exists as a header in the lyrics, and every header is used in the sequence. *(must)*
+- Every item in the sequence exists as a header in the lyrics, and every header is used in the sequence. _(must)_
 - If the sheet music has an intro, instrumental or outro, it is in both the lyrics and the sequence. Only a person can read the sheet music, so the panel shows a hint when the lyrics have no intro, instrumental or outro.
 
 ## Lyrics rules
 
-The lyrics are not empty. *(must)*
+The lyrics are not empty. _(must)_
 
 **Headers**
 
-- Headers come from the section labels PCS uses in its sequence editor, with or without a number: VERSE, PRECHORUS, CHORUS, POST-CHORUS, BRIDGE, BREAKDOWN, INTRO, INSTRUMENTAL, INTERLUDE, TURNAROUND, VAMP, TAG, OUTRO, ENDING. *(must)*
-- A song without any headers is an error. *(must)* Only a person knows how the song is built.
+- Headers come from the section labels PCS uses in its sequence editor, with or without a number: VERSE, PRECHORUS, CHORUS, POST-CHORUS, BRIDGE, BREAKDOWN, INTRO, INSTRUMENTAL, INTERLUDE, TURNAROUND, VAMP, TAG, OUTRO, ENDING. _(must)_
+- A song without any headers is an error. _(must)_ Only a person knows how the song is built.
 - The "Fix headers" button runs, in this order:
   1. Translate Dutch headers to English (Couplet → VERSE, Refrein → CHORUS, …).
   2. Make headers uppercase.
   3. Number repeated headers (VERSE 1, VERSE 2, …).
   4. Drop the number when a section occurs once (VERSE 1 → VERSE). The panel then points to the sequence item that has to change.
 - Two sections with identical lyrics under different headers are highlighted, not merged.
-- The lyrics start right under their header, with no blank line between. *(must, fix)* A blank line there becomes an empty slide in ProPresenter.
+- The lyrics start right under their header, with no blank line between. _(must, fix)_ A blank line there becomes an empty slide in ProPresenter.
 - A header with a blank line and no lyrics under it (an intro, instrumental or outro) is an intentional empty slide. That is never "fixed".
 
 **Layout**
 
 A block is the lines between two blank lines, not counting the header. In ProPresenter each block becomes one slide, and it still belongs to the section above it.
 
-- A block has at most 4 lines for Dutch songs and 2 for other languages (Taal Engels or Overig), because ProPresenter shows the translation underneath. *(must)* Splitting is done by hand, since it depends on how the song is sung.
-- A line has at most 44 characters. *(should)* In a block that already has the maximum number of lines it's a *must*, because ProPresenter then wraps the line and the last line falls off the slide.
-- Trailing spaces are removed. *(fix)*
-- Several empty lines in a row become one. *(fix)*
-- Curly quotes, tabs, non-breaking spaces and emoji are replaced with plain characters. *(fix)*
-- Repeat markers like `(x2)` and `2x` are removed. *(fix)*
-- Directions like `(To Chorus)` are removed, using a fixed list so lyrics are never touched. *(fix)*
+- A block has at most 4 lines for Dutch songs and 2 for other languages (Taal Engels or Overig), because ProPresenter shows the translation underneath. _(must)_ Splitting is done by hand, since it depends on how the song is sung.
+- A line has at most 44 characters. _(should)_ In a block that already has the maximum number of lines it's a _must_, because ProPresenter then wraps the line and the last line falls off the slide.
+- Trailing spaces are removed. _(fix)_
+- Several empty lines in a row become one. _(fix)_
+- Curly quotes, tabs, non-breaking spaces and emoji are replaced with plain characters. _(fix)_
+- Repeat markers like `(x2)` and `2x` are removed. _(fix)_
+- Directions like `(To Chorus)` are removed, using a fixed list so lyrics are never touched. _(fix)_
 
 **Capitals**
 
 Capitals are the hardest thing to get right automatically, so most of this only highlights.
 
-- God, Heer, Jezus, Christus and Heilige Geest are written exactly like that: with a capital, and never in all capitals like "HEER". *(fix)*
+- God, Heer, Jezus, Christus and Heilige Geest are written exactly like that: with a capital, and never in all capitals like "HEER". _(fix)_
 - Pronouns that may refer to God are highlighted for a person to check: hij, zijn, u, uw, jij, jou, and He, His, You, Your, Lord in English songs.
 - Other names and titles for God (Rots, Vader, Koning, Lam, …) are highlighted the same way.
 - A line that starts with a capital in the middle of a sentence is highlighted.
 
 **Chords** (only when a song has chords; most of ours don't)
 
-- A line with only chords gets brackets: `C G Am` → `[C] [G] [Am]`. *(fix)*
+- A line with only chords gets brackets: `C G Am` → `[C] [G] [Am]`. _(fix)_
 - An intro, instrumental or outro has a chord line and no lyrics.
-- In canons, `(1) -` becomes `(1) .`. *(fix)*
+- In canons, `(1) -` becomes `(1) .`. _(fix)_
 
 ## Settings
 

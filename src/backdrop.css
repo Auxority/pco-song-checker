@@ -33,5 +33,5 @@ span {
 
 /* An empty inline-block is 0px tall; a zero-width space gives it the line's height, so an empty line's mark shows. */
 .gap::before {
-  content: '\200b';
+  content: "\200b";
 }

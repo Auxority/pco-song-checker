@@ -1,24 +1,37 @@
-import { arrangementRules } from './arrangement.ts';
-import { capitalRules } from './capitals.ts';
-import { chordRules } from './chords.ts';
-import { lyricsRules } from './lyrics.ts';
-import { sequenceRules } from './sequence.ts';
-import { defaults, type Settings } from './settings.ts';
-import { songRules } from './song.ts';
-import type { Finding, Song, Status } from './types.ts';
+import { arrangementRules } from "./arrangement.ts";
+import { capitalRules } from "./capitals.ts";
+import { chordRules } from "./chords.ts";
+import { lyricsRules } from "./lyrics.ts";
+import { sequenceRules } from "./sequence.ts";
+import { defaults, type Settings } from "./settings.ts";
+import { songRules } from "./song.ts";
+import type { Finding, Song, Status } from "./types.ts";
 
-export type Report = { song: Finding[]; arrangements: { id: string; name: string; findings: Finding[] }[] };
+export type Report = {
+  song: Finding[];
+  arrangements: { id: string; name: string; findings: Finding[] }[];
+};
 
-const hasError = (findings: Finding[]) => findings.some((f) => f.status === 'error');
+const hasError = (findings: Finding[]) =>
+  findings.some((f) => f.status === "error");
 
 export function checkSong(song: Song, settings: Settings = defaults): Report {
   const songFindings = songRules(song);
   return {
     song: songFindings,
     arrangements: song.arrangements.map((a) => {
-      const findings = [...arrangementRules(a, song, settings), ...sequenceRules(a, settings), ...lyricsRules(a, song, settings), ...capitalRules(a, song, settings), ...chordRules(a, settings)];
+      const findings = [
+        ...arrangementRules(a, song, settings),
+        ...sequenceRules(a, settings),
+        ...lyricsRules(a, song, settings),
+        ...capitalRules(a, song, settings),
+        ...chordRules(a, settings),
+      ];
       const open = hasError(songFindings) || hasError(findings);
-      findings.push({ rule: 'ruleControleDone', status: a.controle === 'Done' && open ? 'error' : 'pass' });
+      findings.push({
+        rule: "ruleControleDone",
+        status: a.controle === "Done" && open ? "error" : "pass",
+      });
       return { id: a.id, name: a.name, findings };
     }),
   };
@@ -28,8 +41,16 @@ export type Summary = Report & { errors: number; warnings: number };
 
 // What the button shows: the song plus the arrangement on screen, or all arrangements on the song page.
 export function summarize(report: Report, arrangementId?: string): Summary {
-  const arrangements = report.arrangements.filter((a) => !arrangementId || a.id === arrangementId);
+  const arrangements = report.arrangements.filter(
+    (a) => !arrangementId || a.id === arrangementId,
+  );
   const all = [...report.song, ...arrangements.flatMap((a) => a.findings)];
-  const count = (status: Status) => all.filter((f) => f.status === status).length;
-  return { song: report.song, arrangements, errors: count('error'), warnings: count('warning') };
+  const count = (status: Status) =>
+    all.filter((f) => f.status === status).length;
+  return {
+    song: report.song,
+    arrangements,
+    errors: count("error"),
+    warnings: count("warning"),
+  };
 }
