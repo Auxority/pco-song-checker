@@ -10,7 +10,9 @@ const jwtLifetimeSeconds = 300;
 const validationTimeout = 300_000;
 const validationPollInterval = 2000;
 const [zip, source] = process.argv.slice(2);
-const { AMO_JWT_ISSUER: issuer, AMO_JWT_SECRET: secret } = process.env;
+// A pasted secret can carry stray spaces or a line break: AMO_JWT_SECRET did in the first v0.5.0 run.
+const issuer = process.env.AMO_JWT_ISSUER?.trim();
+const secret = process.env.AMO_JWT_SECRET?.trim();
 if (!zip || !source || !issuer || !secret)
   throw new Error(
     "Needs the add-on zip, the source zip, AMO_JWT_ISSUER and AMO_JWT_SECRET.",
