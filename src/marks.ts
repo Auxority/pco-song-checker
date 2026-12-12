@@ -1,22 +1,40 @@
-import backdropCss from './backdrop.css';
-import cardCss from './card.css';
-import fixCss from './fix-button.css';
-import { changedRange, lineStarts, offsets, pieces } from './pieces.ts';
-import type { Finding, Mark } from './rules/types.ts';
-import { dot } from './status.ts';
+import backdropCss from "./backdrop.css";
+import cardCss from "./card.css";
+import fixCss from "./fix-button.css";
+import { changedRange, lineStarts, offsets, pieces } from "./pieces.ts";
+import type { Finding, Mark } from "./rules/types.ts";
+import { dot } from "./status.ts";
 
 // The lyrics editor is a plain textarea, which can't colour its text. So a copy of the text sits behind it,
 // transparent except for the marks, and the textarea's own background is made transparent.
 
 // Copied from the textarea, so the text behind it wraps at exactly the same places.
-const copied = ['font', 'lineHeight', 'padding', 'borderWidth', 'boxSizing', 'whiteSpace', 'overflowWrap', 'wordBreak', 'letterSpacing', 'wordSpacing', 'tabSize', 'textIndent', 'textTransform'] as const;
+const copied = [
+  "font",
+  "lineHeight",
+  "padding",
+  "borderWidth",
+  "boxSizing",
+  "whiteSpace",
+  "overflowWrap",
+  "wordBreak",
+  "letterSpacing",
+  "wordSpacing",
+  "tabSize",
+  "textIndent",
+  "textTransform",
+] as const;
 
-export type Describe = (f: Finding) => { title: string; text: string; fix: (() => void) | undefined };
+export type Describe = (f: Finding) => {
+  title: string;
+  text: string;
+  fix: (() => void) | undefined;
+};
 
-const backdrop = document.createElement('pco-song-checker-marks');
-const backdropRoot = backdrop.attachShadow({ mode: 'open' });
-const card = document.createElement('pco-song-checker-card');
-const cardRoot = card.attachShadow({ mode: 'open' });
+const backdrop = document.createElement("pco-song-checker-marks");
+const backdropRoot = backdrop.attachShadow({ mode: "open" });
+const card = document.createElement("pco-song-checker-card");
+const cardRoot = card.attachShadow({ mode: "open" });
 card.hidden = true;
 
 let textarea: HTMLTextAreaElement | null = null;
@@ -24,10 +42,15 @@ let textarea: HTMLTextAreaElement | null = null;
 let marksVisible = false;
 const showBackdrop = (on: boolean) => {
   marksVisible = on;
-  backdrop.style.visibility = on ? '' : 'hidden';
+  backdrop.style.visibility = on ? "" : "hidden";
 };
-let placed: { el: HTMLElement; start: number; end: number; findings: Finding[] }[] = [];
-let describe: Describe = (f) => ({ title: f.rule, text: '', fix: undefined });
+let placed: {
+  el: HTMLElement;
+  start: number;
+  end: number;
+  findings: Finding[];
+}[] = [];
+let describe: Describe = (f) => ({ title: f.rule, text: "", fix: undefined });
 const resized = new ResizeObserver(() => layout());
 // PCS sets the editor's font after the page shows, which changes the text's width but not the textarea's size.
 const restyled = new MutationObserver(() => layout());
@@ -37,7 +60,12 @@ function layout() {
   const cs = getComputedStyle(textarea);
   for (const p of copied) backdrop.style[p] = cs[p];
   // Computed sizes keep fractions (535.5px) that offsetWidth rounds away, and a rounded width can wrap a line elsewhere.
-  Object.assign(backdrop.style, { left: `${textarea.offsetLeft}px`, top: `${textarea.offsetTop}px`, width: cs.width, height: cs.height });
+  Object.assign(backdrop.style, {
+    left: `${textarea.offsetLeft}px`,
+    top: `${textarea.offsetTop}px`,
+    width: cs.width,
+    height: cs.height,
+  });
   backdrop.scrollTop = textarea.scrollTop;
 }
 
@@ -50,36 +78,55 @@ function bind(t: HTMLTextAreaElement) {
   restyled.disconnect();
   textarea = t;
   resized.observe(t);
-  restyled.observe(t, { attributes: true, attributeFilter: ['style', 'class'] });
+  restyled.observe(t, {
+    attributes: true,
+    attributeFilter: ["style", "class"],
+  });
   const parent = t.parentElement!;
-  if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
-  t.style.background = 'transparent';
-  t.style.position = 'relative';
-  t.style.zIndex = '1';
+  if (getComputedStyle(parent).position === "static")
+    parent.style.position = "relative";
+  t.style.background = "transparent";
+  t.style.position = "relative";
+  t.style.zIndex = "1";
   t.before(backdrop);
   if (wired.has(t)) return;
   wired.add(t);
-  t.addEventListener('scroll', () => { backdrop.scrollTop = t.scrollTop; });
-  t.addEventListener('mousemove', (e) => hover(e.clientX, e.clientY));
-  t.addEventListener('mouseleave', hideSoon);
+  t.addEventListener("scroll", () => {
+    backdrop.scrollTop = t.scrollTop;
+  });
+  t.addEventListener("mousemove", (e) => hover(e.clientX, e.clientY));
+  t.addEventListener("mouseleave", hideSoon);
   // Marks point at the text as it was; they come back when the check runs after typing.
-  t.addEventListener('input', () => { showBackdrop(false); hide(); });
+  t.addEventListener("input", () => {
+    showBackdrop(false);
+    hide();
+  });
 }
 
-export function showMarks(t: HTMLTextAreaElement, findings: Finding[], describeWith: Describe) {
+export function showMarks(
+  t: HTMLTextAreaElement,
+  findings: Finding[],
+  describeWith: Describe,
+) {
   describe = describeWith;
   bind(t);
   const text = t.value;
   placed = [];
   const nodes = pieces(text, findings).map(({ start, end, findings }) => {
-    if (!findings.length) return document.createTextNode(text.slice(start, end));
-    const el = document.createElement('span');
-    el.className = findings[0]!.status + (start === end ? ' gap' : ''); // worst first
+    if (!findings.length)
+      return document.createTextNode(text.slice(start, end));
+    const el = document.createElement("span");
+    el.className = findings[0]!.status + (start === end ? " gap" : ""); // worst first
     el.textContent = text.slice(start, end);
     placed.push({ el, start, end, findings });
     return el;
   });
-  backdropRoot.replaceChildren(Object.assign(document.createElement('style'), { textContent: backdropCss }), ...nodes);
+  backdropRoot.replaceChildren(
+    Object.assign(document.createElement("style"), {
+      textContent: backdropCss,
+    }),
+    ...nodes,
+  );
   showBackdrop(true);
   if (!card.isConnected) document.documentElement.append(card);
   layout();
@@ -108,32 +155,61 @@ function hideSoon() {
   clearTimeout(hiding);
   hiding = setTimeout(hide, 300);
 }
-card.addEventListener('mouseenter', () => clearTimeout(hiding));
-card.addEventListener('mouseleave', hideSoon);
+card.addEventListener("mouseenter", () => clearTimeout(hiding));
+card.addEventListener("mouseleave", hideSoon);
 
 function hover(x: number, y: number) {
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(() => {
-    const rects = !marksVisible ? [] : placed.map((p) => ({ p, r: [...p.el.getClientRects()].find((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) }));
+    const rects = !marksVisible
+      ? []
+      : placed.map((p) => ({
+          p,
+          r: [...p.el.getClientRects()].find(
+            (r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom,
+          ),
+        }));
     const hit = rects.find((h) => h.r);
     if (!hit) return hideSoon();
     clearTimeout(hiding);
     if (hit.p === shown) return; // it stays put, so the mouse can move onto it
     shown = hit.p;
-    cardRoot.replaceChildren(Object.assign(document.createElement('style'), { textContent: fixCss + cardCss }), ...hit.p.findings.flatMap((f) => {
-      const { title, text, fix } = describe(f);
-      const b = document.createElement('b');
-      b.append(dot(f.status), title);
-      const button = fix && Object.assign(document.createElement('button'), { type: 'button', className: 'fix', textContent: chrome.i18n.getMessage('fix'), onclick: () => { hide(); fix(); } });
-      // Keeps the focus in the editor; a blur would make PCS save the text before the fix.
-      button?.addEventListener('mousedown', (e) => e.preventDefault());
-      return [b, Object.assign(document.createElement('p'), { textContent: text }), ...(button ? [button] : [])];
-    }));
+    cardRoot.replaceChildren(
+      Object.assign(document.createElement("style"), {
+        textContent: fixCss + cardCss,
+      }),
+      ...hit.p.findings.flatMap((f) => {
+        const { title, text, fix } = describe(f);
+        const b = document.createElement("b");
+        b.append(dot(f.status), title);
+        const button =
+          fix &&
+          Object.assign(document.createElement("button"), {
+            type: "button",
+            className: "fix",
+            textContent: chrome.i18n.getMessage("fix"),
+            onclick: () => {
+              hide();
+              fix();
+            },
+          });
+        // Keeps the focus in the editor; a blur would make PCS save the text before the fix.
+        button?.addEventListener("mousedown", (e) => e.preventDefault());
+        return [
+          b,
+          Object.assign(document.createElement("p"), { textContent: text }),
+          ...(button ? [button] : []),
+        ];
+      }),
+    );
     card.hidden = false;
     // Right under the marked line, so the mouse reaches the card without crossing other marks.
     const r = hit.r!;
     const below = r.bottom + 2 + card.offsetHeight < innerHeight;
-    Object.assign(card.style, { left: `${Math.min(x, innerWidth - card.offsetWidth - 8)}px`, top: `${below ? r.bottom + 2 : r.top - 2 - card.offsetHeight}px` });
+    Object.assign(card.style, {
+      left: `${Math.min(x, innerWidth - card.offsetWidth - 8)}px`,
+      top: `${below ? r.bottom + 2 : r.top - 2 - card.offsetHeight}px`,
+    });
   });
 }
 
@@ -146,10 +222,14 @@ export function replaceText(next: string) {
   const top = t.scrollTop;
   t.focus({ preventScroll: true });
   t.setSelectionRange(start, end);
-  if (!document.execCommand(inserted ? 'insertText' : 'delete', false, inserted)) {
-    console.warn('[pco-song-checker] execCommand failed; fix applied without undo');
+  if (
+    !document.execCommand(inserted ? "insertText" : "delete", false, inserted)
+  ) {
+    console.warn(
+      "[pco-song-checker] execCommand failed; fix applied without undo",
+    );
     t.value = next;
-    t.dispatchEvent(new Event('input', { bubbles: true }));
+    t.dispatchEvent(new Event("input", { bubbles: true }));
   }
   t.scrollTop = top;
 }
@@ -162,5 +242,7 @@ export function selectMark(m: Mark) {
   if (!at) return;
   textarea.focus({ preventScroll: true });
   textarea.setSelectionRange(at[0], at[0]);
-  placed.find((p) => p.start <= at[0] && (p.end > at[0] || p.start === p.end))?.el.scrollIntoView({ block: 'center' });
+  placed
+    .find((p) => p.start <= at[0] && (p.end > at[0] || p.start === p.end))
+    ?.el.scrollIntoView({ block: "center" });
 }

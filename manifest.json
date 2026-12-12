@@ -12,19 +12,10 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "https://services.planningcenteronline.com/*"
-      ],
-      "js": [
-        "content.js"
-      ]
+      "matches": ["https://services.planningcenteronline.com/*"],
+      "js": ["content.js"]
     }
   ],
-  "permissions": [
-    "identity",
-    "storage"
-  ],
-  "host_permissions": [
-    "https://api.planningcenteronline.com/*"
-  ]
+  "permissions": ["identity", "storage"],
+  "host_permissions": ["https://api.planningcenteronline.com/*"]
 }

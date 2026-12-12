@@ -1,36 +1,72 @@
-import type { Settings } from './settings.ts';
-import { inList, taalOf } from './song.ts';
+import type { Settings } from "./settings.ts";
+import { inList, taalOf } from "./song.ts";
 
 // Chrome read a repetitive Dutch song as Japanese, so only a reliable, clear result for the other language counts.
 const minLanguagePercentage = 70;
-import type { Arrangement, Finding, Song } from './types.ts';
+import type { Arrangement, Finding, Song } from "./types.ts";
 
-export function arrangementRules(a: Arrangement, song: Song, settings: Settings): Finding[] {
+export function arrangementRules(
+  a: Arrangement,
+  song: Song,
+  settings: Settings,
+): Finding[] {
   const name = a.name.trim();
-  const origineel = a.keys.find((k) => k.name?.trim().toLowerCase() === 'origineel');
-  const findings: Finding[] = [{ rule: 'ruleArrangementName', status: name && name.toLowerCase() !== 'default' ? 'pass' : 'error' }];
+  const origineel = a.keys.find(
+    (k) => k.name?.trim().toLowerCase() === "origineel",
+  );
+  const findings: Finding[] = [
+    {
+      rule: "ruleArrangementName",
+      status: name && name.toLowerCase() !== "default" ? "pass" : "error",
+    },
+  ];
   if (inList(song.bundel, settings.arrangementNameBundels)) {
-    findings.push({ rule: 'ruleArrangementBundelName', status: name === song.bundel ? 'pass' : 'warning' });
+    findings.push({
+      rule: "ruleArrangementBundelName",
+      status: name === song.bundel ? "pass" : "warning",
+    });
   }
-  const origineelMatches = origineel && origineel.startingKey + (origineel.startingMinor ? 'm' : '') === a.chordChartKey;
+  const origineelMatches =
+    origineel &&
+    origineel.startingKey + (origineel.startingMinor ? "m" : "") ===
+      a.chordChartKey;
   // Spotify doesn't count: Music Stand can't play it.
-  const playable = a.attachments.some((f) => f.pcoType === 'AttachmentYoutube' || f.contentType === 'audio/mpeg' || /\.mp3$/i.test(f.filename));
+  const playable = a.attachments.some(
+    (f) =>
+      f.pcoType === "AttachmentYoutube" ||
+      f.contentType === "audio/mpeg" ||
+      /\.mp3$/i.test(f.filename),
+  );
   // Only uploaded PDFs count; the lyric and chord chart PDFs PCS makes itself have another pcoType.
-  const leadSheet = origineel?.attachments.some((f) => f.pcoType === 'AttachmentS3' && f.contentType === 'application/pdf');
+  const leadSheet = origineel?.attachments.some(
+    (f) => f.pcoType === "AttachmentS3" && f.contentType === "application/pdf",
+  );
   findings.push(
-    { rule: 'ruleKeys', status: a.keys.length > 0 ? 'pass' : 'error' },
-    { rule: 'ruleOrigineelKey', status: origineelMatches ? 'pass' : 'warning' },
-    { rule: 'ruleBpmMeter', status: a.bpm && a.bpm > 0 && a.meter?.trim() ? 'pass' : 'error' },
-    { rule: 'ruleMedia', status: playable ? 'pass' : 'error' },
-    { rule: 'ruleLeadSheet', status: leadSheet ? 'pass' : 'error' },
-    { rule: 'ruleSequence', status: a.sequence.length > 0 ? 'pass' : 'error' },
+    { rule: "ruleKeys", status: a.keys.length > 0 ? "pass" : "error" },
+    { rule: "ruleOrigineelKey", status: origineelMatches ? "pass" : "warning" },
+    {
+      rule: "ruleBpmMeter",
+      status: a.bpm && a.bpm > 0 && a.meter?.trim() ? "pass" : "error",
+    },
+    { rule: "ruleMedia", status: playable ? "pass" : "error" },
+    { rule: "ruleLeadSheet", status: leadSheet ? "pass" : "error" },
+    { rule: "ruleSequence", status: a.sequence.length > 0 ? "pass" : "error" },
   );
   const expected = taalOf(song);
-  if ((expected === 'nl' || expected === 'en') && a.language) {
+  if ((expected === "nl" || expected === "en") && a.language) {
     const top = a.language.languages[0];
-    const opposite = top && top.language !== expected && (top.language === 'nl' || top.language === 'en');
-    const wrong = a.language.isReliable && opposite && top.percentage >= minLanguagePercentage;
-    findings.push({ rule: 'ruleArrangementLanguage', status: wrong ? 'warning' : 'pass' });
+    const opposite =
+      top &&
+      top.language !== expected &&
+      (top.language === "nl" || top.language === "en");
+    const wrong =
+      a.language.isReliable &&
+      opposite &&
+      top.percentage >= minLanguagePercentage;
+    findings.push({
+      rule: "ruleArrangementLanguage",
+      status: wrong ? "warning" : "pass",
+    });
   }
   return findings;
 }

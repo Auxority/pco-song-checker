@@ -7,7 +7,9 @@
   border-radius: 6px;
   background: #fff;
   box-shadow: 0 6px 20px rgb(0 0 0 / 15%);
-  font: 13px/1.45 system-ui, sans-serif;
+  font:
+    13px/1.45 system-ui,
+    sans-serif;
   color: #333;
 }
 
