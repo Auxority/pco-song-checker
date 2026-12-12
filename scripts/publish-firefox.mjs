@@ -6,54 +6,69 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const addon = 'pco-song-checker@kerkdefontein.nl';
 const api = 'https://addons.mozilla.org/api/v5/addons/';
+const validationTimeout = 300_000;
+const validationPollInterval = 2000;
 const [zip, source] = process.argv.slice(2);
 const { AMO_JWT_ISSUER: issuer, AMO_JWT_SECRET: secret } = process.env;
 if (!zip || !source || !issuer || !secret) throw new Error('Needs the add-on zip, the source zip, AMO_JWT_ISSUER and AMO_JWT_SECRET.');
 
-const b64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+function b64url(value) {
+  return Buffer.from(JSON.stringify(value)).toString('base64url');
+}
 
 // A fresh JWT per request, because waiting for validation can outlast one JWT's 5 minutes.
 function signedJwt() {
   const now = Math.floor(Date.now() / 1000);
-  const unsigned = `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url({ iss: issuer, iat: now, exp: now + 300 })}`;
-  return `${unsigned}.${createHmac('sha256', secret).update(unsigned).digest('base64url')}`;
+  const header = b64url({ alg: 'HS256', typ: 'JWT' });
+  const claims = b64url({ iss: issuer, iat: now, exp: now + 300 });
+  const signature = createHmac('sha256', secret).update(`${header}.${claims}`).digest('base64url');
+  return `${header}.${claims}.${signature}`;
 }
 
 async function call(method, path, body) {
-  const res = await fetch(api + path, { method, body, headers: { Authorization: `JWT ${signedJwt()}`, Accept: 'application/json' } });
+  const headers = { Authorization: `JWT ${signedJwt()}`, Accept: 'application/json' };
+  const res = await fetch(api + path, { method, headers, body });
   const text = await res.text();
   console.log(`${method} ${path} -> ${res.status}`);
   if (!res.ok) throw new Error(`AMO answered ${res.status}: ${text}`);
   return JSON.parse(text);
 }
 
-const fileOf = async (path) => new File([await readFile(path)], basename(path));
+async function fileOf(path) {
+  const content = await readFile(path);
+  return new File([content], basename(path));
+}
 
 async function uploadAddon() {
+  const file = await fileOf(zip);
   const form = new FormData();
   form.set('channel', 'listed');
-  form.set('upload', await fileOf(zip));
+  form.set('upload', file);
   return call('POST', 'upload/', form);
 }
 
 async function waitForValidation(upload) {
-  const deadline = Date.now() + 300_000;
-  while (!upload.processed) {
+  const deadline = Date.now() + validationTimeout;
+  let current = upload;
+  while (!current.processed) {
     if (Date.now() > deadline) throw new Error('AMO did not finish validating within 5 minutes.');
-    await sleep(2000);
-    upload = await call('GET', `upload/${upload.uuid}/`);
+    await sleep(validationPollInterval);
+    current = await call('GET', `upload/${upload.uuid}/`);
   }
-  if (!upload.valid) throw new Error(`Validation failed: ${JSON.stringify(upload.validation, null, 2)}`);
-  return upload;
+  if (!current.valid) throw new Error(`Validation failed: ${JSON.stringify(current.validation, null, 2)}`);
+  return current;
 }
 
 // One request, so a version never exists without the source zip its review needs.
 async function submitVersion(upload) {
+  const sourceFile = await fileOf(source);
   const form = new FormData();
   form.set('upload', upload.uuid);
-  form.set('source', await fileOf(source));
+  form.set('source', sourceFile);
   return call('POST', `addon/${addon}/versions/`, form);
 }
 
-const version = await submitVersion(await waitForValidation(await uploadAddon()));
+const upload = await uploadAddon();
+const validated = await waitForValidation(upload);
+const version = await submitVersion(validated);
 console.log(`Submitted version ${version.version} (id ${version.id}) for review.`);
