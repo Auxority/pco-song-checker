@@ -58,7 +58,8 @@ The lyrics are not empty. *(must)*
   3. Number repeated headers (VERSE 1, VERSE 2, …).
   4. Drop the number when a section occurs once (VERSE 1 → VERSE). The panel then points to the sequence item that has to change.
 - Two sections with identical lyrics under different headers are highlighted, not merged.
-- A header followed by a blank line is an intentional empty slide in ProPresenter. That is never "fixed".
+- The lyrics start right under their header, with no blank line between. *(must, fix)* A blank line there becomes an empty slide in ProPresenter.
+- A header with a blank line and no lyrics under it (an intro, instrumental or outro) is an intentional empty slide. That is never "fixed".
 
 **Layout**
 

@@ -32,6 +32,9 @@ export function lyricsRules(a: Arrangement, song: Song, settings: Settings): Fin
   const badLabels = headed.filter((s) => !settings.headers.includes(s.header.label));
   const repeated = groups.filter((g) => g.length > 1 && (g.some((s) => !s.header.number) || new Set(g.map((s) => s.header.number)).size < g.length));
   const singleNumber = groups.filter((g) => g.length === 1 && g[0]!.header.number).map((g) => g[0]!);
+  // Header, blank line, lyrics: ProPresenter shows the header alone as an empty slide. With nothing sung below, the empty slide is meant.
+  const gapped = headed.filter((s) => s.lines[0] && blank(s.lines[0].text) && lyricsOf(s.lines).some((l) => !blank(l.text)));
+  const gaps = gapped.flatMap((s) => s.lines.slice(0, s.lines.findIndex((l) => !blank(l.text))));
   const raw = (l: Line) => lineMark(l.n, lines[l.n]!.text);
 
   return [
@@ -40,6 +43,7 @@ export function lyricsRules(a: Arrangement, song: Song, settings: Settings): Fin
     found('ruleHeaderLabels', 'error', badLabels.map((s) => s.header.text), headerMarks(badLabels)),
     found('ruleHeaderRepeated', 'error', repeated.map((g) => g[0]!.header.label), headerMarks(repeated.flat())),
     found('ruleHeaderSingleNumber', 'warning', singleNumber.map((s) => s.header.text), headerMarks(singleNumber)),
+    found('ruleHeaderBlankLine', 'error', gapped.map((s) => s.header.text), gaps.map((l) => ({ line: l.n, start: 0, end: l.text.length }))),
     found('ruleDuplicateSections', 'warning', duplicates.map(([x, y]) => `${x.header.text} = ${y.header.text}`), headerMarks(duplicates.flat())),
     found('ruleBlockLines', 'error', tooMany.map((b) => (b.header ? `${b.header.text}: ` : '') + b.block[0]!.text.trim()), tooMany.flatMap((b) => b.block.map(raw))),
     // A long line in a full block wraps in ProPresenter and pushes the last line off the slide.
