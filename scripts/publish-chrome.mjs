@@ -1,4 +1,3 @@
-// Uploads a zip to the Chrome Web Store and submits it for review (API v2, service account, no refresh token).
 // Usage: CWS_SERVICE_ACCOUNT_KEY=<json key> CWS_PUBLISHER_ID=<id> node scripts/publish-chrome.mjs <zip>
 import { createSign } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -8,32 +7,35 @@ const api = 'https://chromewebstore.googleapis.com';
 const [zip] = process.argv.slice(2);
 const { CWS_SERVICE_ACCOUNT_KEY: json, CWS_PUBLISHER_ID: publisher } = process.env;
 if (!zip || !json || !publisher) throw new Error('Needs a zip path, CWS_SERVICE_ACCOUNT_KEY and CWS_PUBLISHER_ID.');
-const key = JSON.parse(json);
 
-// The signed JWT that Google swaps for an access token (OAuth 2.0 for service accounts).
 const b64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
-const now = Math.floor(Date.now() / 1000);
-const unsigned = `${b64url({ alg: 'RS256', typ: 'JWT' })}.${b64url({
-  iss: key.client_email,
-  scope: 'https://www.googleapis.com/auth/chromewebstore',
-  aud: 'https://oauth2.googleapis.com/token',
-  iat: now,
-  exp: now + 600,
-})}`;
-const assertion = `${unsigned}.${createSign('RSA-SHA256').update(unsigned).sign(key.private_key, 'base64url')}`;
 
-const tokenAnswer = await fetch('https://oauth2.googleapis.com/token', {
-  method: 'POST',
-  body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
-});
-// The body holds the token on success, so only Google's error text is printed.
-if (!tokenAnswer.ok) throw new Error(`Token request failed: ${tokenAnswer.status} ${await tokenAnswer.text()}`);
-const token = (await tokenAnswer.json()).access_token;
-// GitHub hides only the secrets it knows; this token is made during the run, and the job log is public.
-console.log(`::add-mask::${token}`);
+function signedJwt(key) {
+  const now = Math.floor(Date.now() / 1000);
+  const unsigned = `${b64url({ alg: 'RS256', typ: 'JWT' })}.${b64url({
+    iss: key.client_email,
+    scope: 'https://www.googleapis.com/auth/chromewebstore',
+    aud: 'https://oauth2.googleapis.com/token',
+    iat: now,
+    exp: now + 600,
+  })}`;
+  return `${unsigned}.${createSign('RSA-SHA256').update(unsigned).sign(key.private_key, 'base64url')}`;
+}
 
-// Prints and returns the store's answer as text: the publish answer is only shown, never read.
-async function call(url, body) {
+async function accessToken(key) {
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: signedJwt(key) }),
+  });
+  // Only the error text is printed: on success the body holds the token.
+  if (!res.ok) throw new Error(`Token request failed: ${res.status} ${await res.text()}`);
+  return (await res.json()).access_token;
+}
+
+// GitHub hides only the secrets it knows, and the log of this public repo is public.
+const hideFromLog = (value) => console.log(`::add-mask::${value}`);
+
+async function post(token, url, body) {
   const res = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body });
   const text = await res.text();
   console.log(`${url.replace(api, '')} -> ${res.status} ${text}`);
@@ -42,6 +44,15 @@ async function call(url, body) {
 }
 
 const path = `publishers/${publisher}/items/${item}`;
-const upload = JSON.parse(await call(`${api}/upload/v2/${path}:upload`, await readFile(zip)));
-if (upload.uploadState !== 'SUCCEEDED') throw new Error('The upload was not accepted, see the answer above.');
-await call(`${api}/v2/${path}:publish`);
+
+async function uploadZip(token) {
+  const upload = JSON.parse(await post(token, `${api}/upload/v2/${path}:upload`, await readFile(zip)));
+  if (upload.uploadState !== 'SUCCEEDED') throw new Error('The upload was not accepted, see the answer above.');
+}
+
+const submitForReview = (token) => post(token, `${api}/v2/${path}:publish`);
+
+const token = await accessToken(JSON.parse(json));
+hideFromLog(token);
+await uploadZip(token);
+await submitForReview(token);
