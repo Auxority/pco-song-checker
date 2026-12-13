@@ -3,3 +3,6 @@
 
 # Format with Prettier, checked in CI (#38)
 9423b4e5df359d456ea5f61f483375cc982a9b75
+
+# Braces on every if, added by oxlint --fix (#43). Its few other lines (lint setup, void load()) are hidden too.
+081b2b43ed76decddda8440de1dd31a9de579d80
