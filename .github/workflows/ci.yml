@@ -75,6 +75,8 @@ jobs:
       - run: gh release download "$GITHUB_REF_NAME" -p "pco-song-checker-chrome-$GITHUB_REF_NAME.zip"
         env:
           GH_TOKEN: ${{ github.token }}
+      # The service account is linked under Publisher settings in the Chrome Web Store dashboard, next to the publisher ID.
+      # After a settings change in that dashboard, publish one version by hand before the API can publish again.
       - run: node scripts/publish-chrome.mjs "pco-song-checker-chrome-$GITHUB_REF_NAME.zip"
         env:
           CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
@@ -95,7 +97,7 @@ jobs:
       - run: gh release download "$GITHUB_REF_NAME" -p "pco-song-checker-firefox-$GITHUB_REF_NAME.zip" -p "pco-song-checker-source-$GITHUB_REF_NAME.zip"
         env:
           GH_TOKEN: ${{ github.token }}
-      # Returns once AMO has the version; review happens afterwards.
+      # Returns once AMO has the version; review happens afterwards. The key is from addons.mozilla.org/developers/addon/api/key/.
       - run: node scripts/publish-firefox.mjs "pco-song-checker-firefox-$GITHUB_REF_NAME.zip" "pco-song-checker-source-$GITHUB_REF_NAME.zip"
         env:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
