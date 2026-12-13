@@ -210,7 +210,22 @@ function footer(ccliNumber: number | null = null) {
         textContent: msg("checkSongSelect"),
       }),
     );
+  f.append(
+    el("button", {
+      type: "button",
+      className: "signOut",
+      textContent: msg("signOut"),
+      onclick: () => signOut(),
+    }),
+  );
   return f;
+}
+
+// The next sign-in picks up whichever PCO account the browser is signed in to, so this is how to switch accounts.
+async function signOut() {
+  toggle(false);
+  state = await ask({ type: "signOut" });
+  render();
 }
 
 function showReport(saved: Song) {

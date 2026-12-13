@@ -8,7 +8,10 @@ const CLIENT_ID =
 const PCO = "https://api.planningcenteronline.com";
 
 type Tokens = { access: string; refresh: string; expiresAt: number };
-export type Request = { type: "signIn" } | { type: "loadSong"; songId: string };
+export type Request =
+  | { type: "signIn" }
+  | { type: "signOut" }
+  | { type: "loadSong"; songId: string };
 export type Reply =
   | { kind: "loaded"; song: Song }
   | { kind: "signedOut" }
@@ -121,6 +124,13 @@ export function accessToken(): Promise<string> {
   }));
 }
 
+// A refresh still running would store its new tokens after they were removed.
+async function forgetTokens(): Promise<void> {
+  await current?.catch(() => {});
+  await chrome.storage.local.remove("tokens");
+  console.info("signed out by the user");
+}
+
 async function get(path: string): Promise<Doc> {
   const r = await fetch(`${PCO}/services/v2${path}`, {
     headers: { Authorization: `Bearer ${await accessToken()}` },
@@ -139,6 +149,8 @@ const detect: Detect = (text) =>
 
 async function handle(req: Request): Promise<Reply> {
   if (req.type === "signIn") return signIn().then(() => ({ kind: "signedIn" }));
+  if (req.type === "signOut")
+    return forgetTokens().then(() => ({ kind: "signedOut" }));
   try {
     return { kind: "loaded", song: await loadSong(get, detect, req.songId) };
   } catch (e) {
