@@ -75,6 +75,9 @@
   "checkSongSelect": {
     "message": "Open on SongSelect"
   },
+  "signOut": {
+    "message": "Sign out"
+  },
   "statusError": {
     "message": "Must fix"
   },

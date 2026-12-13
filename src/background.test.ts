@@ -1,5 +1,6 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import type { Reply, Request } from "./background.ts";
 
 // A fake chrome.storage and PCO token endpoint that accepts each refresh token once, as OAuth 2.1 asks for public apps.
 let store: Record<string, unknown> = {};
@@ -9,10 +10,21 @@ let tokenAnswer: Record<string, unknown> = {};
 let readDelay = 0;
 let tokenStatus = 200;
 const used = new Set<string>();
+let onMessage: (
+  req: Request,
+  sender: unknown,
+  respond: (reply: Reply) => void,
+) => void;
 
 Object.assign(globalThis, {
   chrome: {
-    runtime: { onMessage: { addListener() {} } },
+    runtime: {
+      onMessage: {
+        addListener: (listener: typeof onMessage) => {
+          onMessage = listener;
+        },
+      },
+    },
     storage: {
       local: {
         // Reads the value at call time and answers after readDelay, like a slow storage read.
@@ -47,6 +59,10 @@ Object.assign(globalThis, {
   },
 });
 const { accessToken } = await import("./background.ts");
+
+function send(req: Request): Promise<Reply> {
+  return new Promise((respond) => onMessage(req, {}, respond));
+}
 
 beforeEach(() => {
   store = {
@@ -99,6 +115,14 @@ test("a token answer without expires_in signs the user out", async () => {
 test("a refresh token PCO refuses signs the user out", async () => {
   used.add("refresh-0");
   await assert.rejects(accessToken());
+  assert.equal(store.tokens, undefined);
+});
+
+test("signing out during a refresh leaves no tokens behind", async () => {
+  const refreshing = accessToken();
+  const reply = await send({ type: "signOut" });
+  await refreshing;
+  assert.deepEqual(reply, { kind: "signedOut" });
   assert.equal(store.tokens, undefined);
 });
 

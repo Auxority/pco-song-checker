@@ -117,3 +117,8 @@ summary:hover {
   text-decoration: none;
   cursor: pointer;
 }
+
+.footer .signOut {
+  margin-left: auto;
+  color: #5f6368;
+}
