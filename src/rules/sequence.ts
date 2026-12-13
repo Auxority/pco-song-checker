@@ -22,7 +22,9 @@ export function sequenceRules(a: Arrangement, settings: Settings): Finding[] {
   const hint: Finding[] = missing.length
     ? [{ rule: "ruleSheetMusicSections", status: "info", details: missing }]
     : [];
-  if (a.sequence.length === 0) return hint;
+  if (a.sequence.length === 0) {
+    return hint;
+  }
   const inLyrics = new Set(headers.map((s) => keyOf(s.header.text)));
   const inSequence = new Set(a.sequence.map(keyOf));
   const unused = headers.filter((s) => !inSequence.has(keyOf(s.header.text)));

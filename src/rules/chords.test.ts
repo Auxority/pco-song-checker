@@ -69,12 +69,13 @@ test("repeat markers, directions and canon dashes", () => {
     "[C]Heer U bent goed (x2)",
     "[C]Halleluja 2x",
     "[C]Amen (3x)",
-  ])
+  ]) {
     assert.equal(
       status("VERSE\n" + line, "ruleRepeatMarkers"),
       "warning",
       line,
     );
+  }
   assert.equal(
     status("VERSE\n[C]Heer U bent goed", "ruleRepeatMarkers"),
     "pass",

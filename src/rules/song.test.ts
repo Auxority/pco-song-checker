@@ -76,6 +76,7 @@ test("copyright split into Words and Music", () => {
 
 test("Opwekking reminder", () => {
   assert.equal(status({}, "ruleOpwekkingSource"), undefined);
-  for (const bundel of ["Opwekking", "Opwekking Kids", "opwekking tieners"])
+  for (const bundel of ["Opwekking", "Opwekking Kids", "opwekking tieners"]) {
     assert.equal(status({ bundel }, "ruleOpwekkingSource"), "info");
+  }
 });

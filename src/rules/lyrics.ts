@@ -21,6 +21,8 @@ import {
   type Song,
 } from "./types.ts";
 
+// Counts code points, so "é" counts once; an emoji may count twice, but lyrics have none.
+// oxlint-disable-next-line typescript/no-misused-spread
 const length = (line: string) => [...line.trimEnd()].length;
 
 export function lyricsRules(
@@ -28,8 +30,9 @@ export function lyricsRules(
   song: Song,
   settings: Settings,
 ): Finding[] {
-  if (blank(a.chordChart))
+  if (blank(a.chordChart)) {
     return [{ rule: "ruleLyricsNotEmpty", status: "error" }];
+  }
   const lines = linesOf(a.chordChart);
   const sections = sectionsOf(lines, settings);
   const headed = sections.filter(isHeaded);
@@ -44,10 +47,15 @@ export function lyricsRules(
       .filter((l) => !blank(l.text))
       .map((l) => l.text.trim())
       .join("\n");
-    if (!text) continue;
+    if (!text) {
+      continue;
+    }
     const first = seen.get(text);
-    if (first === undefined) seen.set(text, s);
-    else if (first.header.text !== s.header.text) duplicates.push([first, s]);
+    if (first === undefined) {
+      seen.set(text, s);
+    } else if (first.header.text !== s.header.text) {
+      duplicates.push([first, s]);
+    }
   }
 
   const taal = taalOf(song);

@@ -11,10 +11,11 @@ const [zip] = process.argv.slice(2);
 // A pasted secret can carry stray spaces or a line break: AMO_JWT_SECRET did in the first v0.5.0 run.
 const json = process.env.CWS_SERVICE_ACCOUNT_KEY?.trim();
 const publisher = process.env.CWS_PUBLISHER_ID?.trim();
-if (!zip || !json || !publisher)
+if (!zip || !json || !publisher) {
   throw new Error(
     "Needs a zip path, CWS_SERVICE_ACCOUNT_KEY and CWS_PUBLISHER_ID.",
   );
+}
 const itemPath = `publishers/${publisher}/items/${item}`;
 
 function b64url(value) {
@@ -69,7 +70,9 @@ async function post(token, path, body) {
   const res = await fetch(api + path, { method: "POST", headers, body });
   const text = await res.text();
   console.log(`${path} -> ${res.status} ${text}`);
-  if (!res.ok) throw new Error(`Chrome Web Store answered ${res.status}`);
+  if (!res.ok) {
+    throw new Error(`Chrome Web Store answered ${res.status}`);
+  }
   return text;
 }
 
@@ -77,8 +80,9 @@ async function uploadZip(token) {
   const content = await readFile(zip);
   const answer = await post(token, `/upload/v2/${itemPath}:upload`, content);
   const upload = JSON.parse(answer);
-  if (upload.uploadState !== "SUCCEEDED")
+  if (upload.uploadState !== "SUCCEEDED") {
     throw new Error("The upload was not accepted, see the answer above.");
+  }
 }
 
 async function submitForReview(token) {

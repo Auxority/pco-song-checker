@@ -50,7 +50,8 @@ export function songRules(song: Song): Finding[] {
       status: /\bwords:/i.test(c) && /\bmusic:/i.test(c) ? "warning" : "pass",
     });
   }
-  if (inList(song.bundel, opwekkingBundels))
+  if (inList(song.bundel, opwekkingBundels)) {
     findings.push({ rule: "ruleOpwekkingSource", status: "info" });
+  }
   return findings;
 }

@@ -46,9 +46,12 @@ Object.assign(globalThis, {
     refreshCalls++;
     const old = init.body.get("refresh_token")!;
     await new Promise((r) => setTimeout(r, 10));
-    if (tokenStatus !== 200) return new Response("", { status: tokenStatus });
-    if (used.has(old))
+    if (tokenStatus !== 200) {
+      return new Response("", { status: tokenStatus });
+    }
+    if (used.has(old)) {
       return new Response('{"error":"invalid_grant"}', { status: 400 });
+    }
     used.add(old);
     return Response.json({
       access_token: `access-${refreshCalls}`,

@@ -5,8 +5,9 @@ export type Piece = { start: number; end: number; findings: Finding[] };
 
 export function lineStarts(text: string): number[] {
   const starts = [0];
-  for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1))
+  for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) {
     starts.push(i + 1);
+  }
   return starts;
 }
 
@@ -48,14 +49,17 @@ export function pieces(text: string, findings: Finding[]): Piece[] {
     });
   cuts.forEach((at, k) => {
     const empty = items.filter((i) => i.start === at && i.end === at);
-    if (empty.length) add(at, at, empty);
+    if (empty.length) {
+      add(at, at, empty);
+    }
     const next = cuts[k + 1];
-    if (next !== undefined)
+    if (next !== undefined) {
       add(
         at,
         next,
         items.filter((i) => i.start <= at && i.end >= next && i.start < i.end),
       );
+    }
   });
   return out;
 }
@@ -70,15 +74,17 @@ export function changedRange(
     start < old.length &&
     start < next.length &&
     old[start] === next[start]
-  )
+  ) {
     start++;
+  }
   let tail = 0;
   while (
     tail < old.length - start &&
     tail < next.length - start &&
     old[old.length - 1 - tail] === next[next.length - 1 - tail]
-  )
+  ) {
     tail++;
+  }
   return {
     start,
     end: old.length - tail,

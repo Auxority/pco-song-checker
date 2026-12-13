@@ -56,9 +56,13 @@ const resized = new ResizeObserver(() => layout());
 const restyled = new MutationObserver(() => layout());
 
 function layout() {
-  if (!textarea) return;
+  if (!textarea) {
+    return;
+  }
   const cs = getComputedStyle(textarea);
-  for (const p of copied) backdrop.style[p] = cs[p];
+  for (const p of copied) {
+    backdrop.style[p] = cs[p];
+  }
   // Computed sizes keep fractions (535.5px) that offsetWidth rounds away, and a rounded width can wrap a line elsewhere.
   Object.assign(backdrop.style, {
     left: `${textarea.offsetLeft}px`,
@@ -73,7 +77,9 @@ function layout() {
 const wired = new WeakSet<HTMLTextAreaElement>();
 
 function bind(t: HTMLTextAreaElement) {
-  if (textarea === t) return;
+  if (textarea === t) {
+    return;
+  }
   resized.disconnect();
   restyled.disconnect();
   textarea = t;
@@ -83,13 +89,16 @@ function bind(t: HTMLTextAreaElement) {
     attributeFilter: ["style", "class"],
   });
   const parent = t.parentElement!;
-  if (getComputedStyle(parent).position === "static")
+  if (getComputedStyle(parent).position === "static") {
     parent.style.position = "relative";
+  }
   t.style.background = "transparent";
   t.style.position = "relative";
   t.style.zIndex = "1";
   t.before(backdrop);
-  if (wired.has(t)) return;
+  if (wired.has(t)) {
+    return;
+  }
   wired.add(t);
   t.addEventListener("scroll", () => {
     backdrop.scrollTop = t.scrollTop;
@@ -113,8 +122,9 @@ export function showMarks(
   const text = t.value;
   placed = [];
   const nodes = pieces(text, findings).map(({ start, end, findings }) => {
-    if (!findings.length)
+    if (!findings.length) {
       return document.createTextNode(text.slice(start, end));
+    }
     const el = document.createElement("span");
     el.className = findings[0]!.status + (start === end ? " gap" : ""); // worst first
     el.textContent = text.slice(start, end);
@@ -128,7 +138,9 @@ export function showMarks(
     ...nodes,
   );
   showBackdrop(true);
-  if (!card.isConnected) document.documentElement.append(card);
+  if (!card.isConnected) {
+    document.documentElement.append(card);
+  }
   layout();
 }
 
@@ -170,9 +182,13 @@ function hover(x: number, y: number) {
           ),
         }));
     const hit = rects.find((h) => h.r);
-    if (!hit) return hideSoon();
+    if (!hit) {
+      return hideSoon();
+    }
     clearTimeout(hiding);
-    if (hit.p === shown) return; // it stays put, so the mouse can move onto it
+    if (hit.p === shown) {
+      return;
+    } // it stays put, so the mouse can move onto it
     shown = hit.p;
     cardRoot.replaceChildren(
       Object.assign(document.createElement("style"), {
@@ -217,7 +233,9 @@ function hover(x: number, y: number) {
 // undoes the fix, and it fires a real input event, so PCS saves as after typing. Setting value would do neither.
 export function replaceText(next: string) {
   const t = textarea;
-  if (!t || t.value === next) return;
+  if (!t || t.value === next) {
+    return;
+  }
   const { start, end, inserted } = changedRange(t.value, next);
   const top = t.scrollTop;
   t.focus({ preventScroll: true });
@@ -237,9 +255,13 @@ export function replaceText(next: string) {
 // Puts the cursor at the mark and scrolls it into view. Only the cursor: a selected range would be replaced
 // by the next key pressed, such as Space to scroll, and PCS would save that.
 export function selectMark(m: Mark) {
-  if (!textarea) return;
+  if (!textarea) {
+    return;
+  }
   const at = offsets(textarea.value, lineStarts(textarea.value), m);
-  if (!at) return;
+  if (!at) {
+    return;
+  }
   textarea.focus({ preventScroll: true });
   textarea.setSelectionRange(at[0], at[0]);
   placed

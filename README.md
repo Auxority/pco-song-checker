@@ -17,7 +17,7 @@ npm run build
 
 The extension is now in `dist/chrome` and `dist/firefox`. The Firefox build in `dist/firefox` is the add-on as uploaded to addons.mozilla.org.
 
-To run the checks and tests: `npm run format:check`, `npm run typecheck` and `npm test`. `npm run format` formats the code with Prettier.
+To run the checks and tests: `npm run format:check`, `npm run lint`, `npm run typecheck` and `npm test`. `npm run format` formats the code with Prettier; `npm run lint -- --fix` fixes what Oxlint can.
 
 ## Release
 

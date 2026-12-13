@@ -43,7 +43,9 @@ export const englishOf = (key: string, settings: Settings) =>
 export function headerOf(line: string, settings: Settings): Header | null {
   const m = line.trim().match(/^([A-Za-z-]+)(?: (\d+))?$/);
   const key = m && keyOf(m[1]!);
-  if (!key || !(englishOf(key, settings) || dutchHeaders[key])) return null;
+  if (!key || !(englishOf(key, settings) || dutchHeaders[key])) {
+    return null;
+  }
   return { text: line.trim(), label: m[1]!, number: m[2] ?? null, key };
 }
 
@@ -51,8 +53,11 @@ export function sectionsOf(lines: Line[], settings: Settings): Section[] {
   const sections: Section[] = [{ header: null, at: -1, lines: [] }];
   for (const line of lines) {
     const header = headerOf(line.text, settings);
-    if (header) sections.push({ header, at: line.n, lines: [] });
-    else sections.at(-1)!.lines.push(line);
+    if (header) {
+      sections.push({ header, at: line.n, lines: [] });
+    } else {
+      sections.at(-1)!.lines.push(line);
+    }
   }
   return sections.filter(
     (s, i) => i > 0 || s.lines.some((l) => !blank(l.text)),
@@ -63,8 +68,11 @@ export function sectionsOf(lines: Line[], settings: Settings): Section[] {
 export function blocksOf(lines: Line[]): Line[][] {
   const blocks: Line[][] = [[]];
   for (const line of lines) {
-    if (blank(line.text)) blocks.push([]);
-    else blocks.at(-1)!.push(line);
+    if (blank(line.text)) {
+      blocks.push([]);
+    } else {
+      blocks.at(-1)!.push(line);
+    }
   }
   return blocks.filter((b) => b.length > 0);
 }
