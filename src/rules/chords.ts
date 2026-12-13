@@ -60,12 +60,15 @@ export function chordRules(a: Arrangement, settings: Settings): Finding[] {
       marksOf(all, directionsRe),
     ),
   ];
-  if (!lines.some(isChordLine) && !/\[[A-G][^\]]*\]/.test(a.chordChart))
+  if (!lines.some(isChordLine) && !/\[[A-G][^\]]*\]/.test(a.chordChart)) {
     return everySong;
+  }
 
   const sections = sectionsOf(all, settings);
   const badSections = sections.filter(isHeaded).filter((s) => {
-    if (!sheetMusicSections.includes(s.header.key)) return false;
+    if (!sheetMusicSections.includes(s.header.key)) {
+      return false;
+    }
     const filled = s.lines.map((l) => l.text).filter((l) => !blank(l));
     return !filled.some(isChordLine) || !filled.every(isChordLine);
   });

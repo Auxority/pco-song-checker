@@ -30,6 +30,8 @@ const cut = (line: string, start: number, end: number) => {
   const before = line.slice(0, start).trimEnd();
   const after = line
     .slice(end)
+    // Each leftover is its own character to strip, so a class of single code points is what's meant here.
+    // oxlint-disable-next-line no-misleading-character-class
     .replace(/^[\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]+/u, "");
   return before ? before + after : after.trimStart();
 };
@@ -51,9 +53,11 @@ function editMarks(chart: string, marks: Mark[], edit: Edit): string {
   const out: string[] = [];
   let skipBlank = false;
   for (const line of edited) {
-    if (line === null) skipBlank = !out.length || blank(out.at(-1)!);
-    else if (skipBlank && blank(line)) skipBlank = false;
-    else {
+    if (line === null) {
+      skipBlank = !out.length || blank(out.at(-1)!);
+    } else if (skipBlank && blank(line)) {
+      skipBlank = false;
+    } else {
       skipBlank = false;
       out.push(line);
     }

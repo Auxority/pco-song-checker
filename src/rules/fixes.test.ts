@@ -118,8 +118,9 @@ test("fix headers translates, uppercases and numbers, and keeps empty slides", (
     "ruleHeaderLabels",
     "ruleHeaderRepeated",
     "ruleHeaderSingleNumber",
-  ])
+  ]) {
     assert.equal(fix(chart, rule), fixed);
+  }
 });
 
 test("numbers already set in a repeated header stay when none is missing", () => {

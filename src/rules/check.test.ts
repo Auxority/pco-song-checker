@@ -107,9 +107,12 @@ test("every rule has a message", () => {
     "ruleChordBrackets",
     "ruleChordSections",
     "ruleCanonDash",
-  ])
+  ]) {
     rules.add(rule);
-  for (const rule of rules) assert.ok(messages[rule]?.message, rule);
+  }
+  for (const rule of rules) {
+    assert.ok(messages[rule]?.message, rule);
+  }
 });
 
 test("summary counts the song plus the arrangement on screen", () => {

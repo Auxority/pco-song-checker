@@ -13,10 +13,11 @@ const [zip, source] = process.argv.slice(2);
 // A pasted secret can carry stray spaces or a line break: AMO_JWT_SECRET did in the first v0.5.0 run.
 const issuer = process.env.AMO_JWT_ISSUER?.trim();
 const secret = process.env.AMO_JWT_SECRET?.trim();
-if (!zip || !source || !issuer || !secret)
+if (!zip || !source || !issuer || !secret) {
   throw new Error(
     "Needs the add-on zip, the source zip, AMO_JWT_ISSUER and AMO_JWT_SECRET.",
   );
+}
 
 function b64url(value) {
   const text = JSON.stringify(value);
@@ -49,7 +50,9 @@ async function call(method, path, body) {
   const res = await fetch(api + path, { method, headers, body });
   const text = await res.text();
   console.log(`${method} ${path} -> ${res.status}`);
-  if (!res.ok) throw new Error(`AMO answered ${res.status}: ${text}`);
+  if (!res.ok) {
+    throw new Error(`AMO answered ${res.status}: ${text}`);
+  }
   return JSON.parse(text);
 }
 
@@ -70,15 +73,17 @@ async function waitForValidation(upload) {
   const deadline = Date.now() + validationTimeout;
   let current = upload;
   while (!current.processed) {
-    if (Date.now() > deadline)
+    if (Date.now() > deadline) {
       throw new Error("AMO did not finish validating within 5 minutes.");
+    }
     await sleep(validationPollInterval);
     current = await call("GET", `upload/${upload.uuid}/`);
   }
-  if (!current.valid)
+  if (!current.valid) {
     throw new Error(
       `Validation failed: ${JSON.stringify(current.validation, null, 2)}`,
     );
+  }
   return current;
 }
 

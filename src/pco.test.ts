@@ -124,8 +124,11 @@ test("loads a song with its tags, arrangements, keys and attachments", async () 
 
 test("a song without tags has no Bundel, Taal or Controle", async () => {
   const docs = fakeApi();
-  for (const path of Object.keys(docs))
-    if (path.includes("/tags?")) docs[path] = { data: [] };
+  for (const path of Object.keys(docs)) {
+    if (path.includes("/tags?")) {
+      docs[path] = { data: [] };
+    }
+  }
   const song = await loadSong(
     async (path) => docs[path]!,
     async () => null,

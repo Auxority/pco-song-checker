@@ -38,8 +38,9 @@ function el<K extends keyof HTMLElementTagNameMap>(
 // After an update Firefox runs the new script in open tabs next to the old, dead copy, whose elements would stay.
 for (const old of document.querySelectorAll(
   "pco-song-checker, pco-song-checker-marks, pco-song-checker-card",
-))
+)) {
   old.remove();
+}
 const host = document.createElement("pco-song-checker");
 const root = host.attachShadow({ mode: "open" });
 const button = el("button", {
@@ -83,10 +84,11 @@ function findingRow(f: Finding) {
   const count =
     f.details && f.details.length > 1 ? ` (${f.details.length})` : "";
   const more = el("div", { className: "more" }, msg(f.rule));
-  if (f.details?.length)
+  if (f.details?.length) {
     more.append(
       el("ul", {}, ...f.details.map((d) => el("li", { textContent: d }))),
     );
+  }
   const summary = el(
     "summary",
     {},
@@ -94,7 +96,7 @@ function findingRow(f: Finding) {
     el("span", { className: "title" }, msg(`${f.rule}Title`) + count),
   );
   const fix = fixOf(f);
-  if (fix)
+  if (fix) {
     summary.append(
       el("button", {
         type: "button",
@@ -107,13 +109,15 @@ function findingRow(f: Finding) {
         },
       }),
     );
+  }
   const marks = editor() ? (f.marks ?? []) : [];
-  if (marks.length)
+  if (marks.length) {
     summary.addEventListener("click", () => {
       const next = ((picked.get(f.rule) ?? -1) + 1) % marks.length;
       picked.set(f.rule, next);
       selectMark(marks[next]!);
     });
+  }
   return el("details", {}, summary, more);
 }
 
@@ -123,7 +127,9 @@ function asOnScreen(song: Song): Song {
   const key = document.querySelector<HTMLSelectElement>(
     'select[name="arrangement[chord_chart_key]"]',
   );
-  if (!text) return song;
+  if (!text) {
+    return song;
+  }
   return {
     ...song,
     arrangements: song.arrangements.map((a) =>
@@ -142,8 +148,9 @@ function asOnScreen(song: Song): Song {
 // user may have typed after the last check.
 function fixOf(f: Finding) {
   const fix = fixes[f.rule];
-  if (!fix || f.status === "pass" || !editor() || state.kind !== "loaded")
+  if (!fix || f.status === "pass" || !editor() || state.kind !== "loaded") {
     return undefined;
+  }
   const song = state.song;
   return () => {
     const text = editor();
@@ -151,8 +158,9 @@ function fixOf(f: Finding) {
       checkSong(asOnScreen(song)),
       page?.arrangementId,
     ).arrangements[0]?.findings.find((x) => x.rule === f.rule);
-    if (text && fresh && fresh.status !== "pass")
+    if (text && fresh && fresh.status !== "pass") {
       replaceText(fix(text.value, fresh, defaults));
+    }
     render();
   };
 }
@@ -161,8 +169,12 @@ function fixOf(f: Finding) {
 const reloadText = msg("reloadPage");
 
 function render() {
-  if (!host.isConnected) place(); // PCS's editor header is rendered by React, which may drop the button
-  if (!chrome.runtime?.id) return showOnly(reloadText);
+  if (!host.isConnected) {
+    place();
+  } // PCS's editor header is rendered by React, which may drop the button
+  if (!chrome.runtime?.id) {
+    return showOnly(reloadText);
+  }
   switch (state.kind) {
     case "loading":
     case "signedIn":
@@ -201,7 +213,7 @@ function footer(ccliNumber: number | null = null) {
       onclick: () => load(),
     }),
   );
-  if (ccliNumber)
+  if (ccliNumber) {
     f.append(
       el("a", {
         href: `https://songselect.ccli.com/songs/${ccliNumber}`,
@@ -210,6 +222,7 @@ function footer(ccliNumber: number | null = null) {
         textContent: msg("checkSongSelect"),
       }),
     );
+  }
   f.append(
     el("button", {
       type: "button",
@@ -238,13 +251,15 @@ function showReport(saved: Song) {
   const marked = text
     ? arrangements.flatMap((a) => a.findings.filter(inLyrics))
     : [];
-  if (text)
+  if (text) {
     showMarks(text, marked, (f) => ({
       title: msg(`${f.rule}Title`),
       text: msg(f.rule),
       fix: fixOf(f),
     }));
-  else clearMarks();
+  } else {
+    clearMarks();
+  }
   const shown = [
     ...(text ? [{ title: msg("checkInLyrics"), findings: marked }] : []),
     { title: msg("checkSong"), findings: song },
@@ -286,11 +301,15 @@ function showReport(saved: Song) {
 
 async function load() {
   const songId = page?.songId;
-  if (!songId) return;
+  if (!songId) {
+    return;
+  }
   state = { kind: "loading" };
   render();
   const res = await ask({ type: "loadSong", songId });
-  if (songId !== page?.songId) return; // the user moved on to another song meanwhile
+  if (songId !== page?.songId) {
+    return;
+  } // the user moved on to another song meanwhile
   state = res;
   render();
 }
@@ -301,19 +320,27 @@ function toggle(open = menu.hidden) {
 }
 
 button.addEventListener("click", async () => {
-  if (state.kind !== "signedOut") return toggle();
+  if (state.kind !== "signedOut") {
+    return toggle();
+  }
   button.disabled = true;
   const res = await ask({ type: "signIn" });
   button.disabled = false;
   // A closed sign-in window is an error too; stay signed out and keep the reason in the tooltip.
   button.title = res.kind === "failed" ? msg("signInFailed", [res.error]) : "";
-  if (res.kind !== "failed") load();
+  if (res.kind !== "failed") {
+    void load();
+  }
 });
 document.addEventListener("click", (e) => {
-  if (!e.composedPath().includes(host)) toggle(false);
+  if (!e.composedPath().includes(host)) {
+    toggle(false);
+  }
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") toggle(false);
+  if (e.key === "Escape") {
+    toggle(false);
+  }
 });
 
 // Next to PCS's Actions button; viewers get no Actions, so then at the right of the title bar.
@@ -328,19 +355,25 @@ function place() {
     : null;
   host.classList.toggle("floating", !actions && !titleBar && !editorBar);
   host.classList.toggle("pcsc-editor", !!editorBar);
-  if (editorBar) editorBar.prepend(host);
-  else if (actions) {
+  if (editorBar) {
+    editorBar.prepend(host);
+  } else if (actions) {
     actions.prepend(host);
     // PCS's Actions wrapper is 100% wide, so with wrapping on it would drop below our button.
     (actions as HTMLElement).style.flexWrap = "nowrap";
-  } else if (titleBar) titleBar.append(host);
-  else document.documentElement.append(host);
+  } else if (titleBar) {
+    titleBar.append(host);
+  } else {
+    document.documentElement.append(host);
+  }
 }
 
 let lastUrl = "";
 
 function update() {
-  if (location.href === lastUrl && host.isConnected) return; // turbo:load also fires for the first page
+  if (location.href === lastUrl && host.isConnected) {
+    return;
+  } // turbo:load also fires for the first page
   lastUrl = location.href;
   const songId = page?.songId;
   const leftEditor = page?.editor;
@@ -356,15 +389,19 @@ function update() {
   toggle(false);
   // Song and arrangement pages of one song share the loaded data; each load costs 4 + 4 per arrangement API calls.
   // After the editor the lyrics have changed, so then it loads again.
-  if (page.songId === songId && state.kind === "loaded" && !leftEditor)
+  if (page.songId === songId && state.kind === "loaded" && !leftEditor) {
     render();
-  else load();
+  } else {
+    void load();
+  }
 }
 
 // Checks again shortly after typing stops; reading the text never changes it, so saving is untouched.
 let typing = 0;
 document.addEventListener("input", (e) => {
-  if (e.target !== editor()) return;
+  if (e.target !== editor()) {
+    return;
+  }
   clearTimeout(typing);
   typing = setTimeout(render, 500);
 });
@@ -372,8 +409,9 @@ document.addEventListener("change", (e) => {
   if (
     editor() &&
     (e.target as Element).matches('select[name="arrangement[chord_chart_key]"]')
-  )
+  ) {
     render();
+  }
 });
 
 update();

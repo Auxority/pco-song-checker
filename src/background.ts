@@ -27,14 +27,16 @@ async function requestTokens(params: Record<string, string>): Promise<Tokens> {
     method: "POST",
     body: new URLSearchParams({ client_id: CLIENT_ID, ...params }),
   });
-  if (r.status === 400 || r.status === 401)
+  if (r.status === 400 || r.status === 401) {
     throw new Refused(
       `token request (${params.grant_type}) refused: HTTP ${r.status}`,
     );
-  if (!r.ok)
+  }
+  if (!r.ok) {
     throw new Error(
       `token request (${params.grant_type}) failed: HTTP ${r.status}`,
     );
+  }
   const j = await r.json();
   // A refresh answer may leave out the refresh token; then the old one stays valid.
   const refresh = j.refresh_token ?? params.refresh_token;
@@ -74,13 +76,15 @@ async function signIn(): Promise<void> {
   const back = new URL(
     (await chrome.identity.launchWebAuthFlow({ url, interactive: true }))!,
   );
-  if (back.searchParams.get("state") !== state)
+  if (back.searchParams.get("state") !== state) {
     throw new Error("sign-in answer has the wrong state");
+  }
   const code = back.searchParams.get("code");
-  if (!code)
+  if (!code) {
     throw new Error(
       `sign-in refused: ${back.searchParams.get("error") ?? "no code"}`,
     );
+  }
   await requestTokens({
     grant_type: "authorization_code",
     code,
@@ -100,8 +104,12 @@ async function readOrRefresh(): Promise<string> {
   const { tokens } = (await chrome.storage.local.get("tokens")) as {
     tokens?: Tokens;
   };
-  if (!tokens) throw new SignedOut();
-  if (Date.now() < tokens.expiresAt - 60_000) return tokens.access;
+  if (!tokens) {
+    throw new SignedOut();
+  }
+  if (Date.now() < tokens.expiresAt - 60_000) {
+    return tokens.access;
+  }
   try {
     const fresh = await requestTokens({
       grant_type: "refresh_token",
@@ -110,7 +118,9 @@ async function readOrRefresh(): Promise<string> {
     console.info("access token refreshed");
     return fresh.access;
   } catch (e) {
-    if (!(e instanceof Refused)) throw e;
+    if (!(e instanceof Refused)) {
+      throw e;
+    }
     return signOut("refresh failed, so the user must sign in again:", e);
   }
 }
@@ -135,9 +145,12 @@ async function get(path: string): Promise<Doc> {
   const r = await fetch(`${PCO}/services/v2${path}`, {
     headers: { Authorization: `Bearer ${await accessToken()}` },
   });
-  if (r.status === 401)
+  if (r.status === 401) {
     return signOut("API refused the access token; signing out");
-  if (!r.ok) throw new Error(`PCO API ${path.split("?")[0]}: HTTP ${r.status}`);
+  }
+  if (!r.ok) {
+    throw new Error(`PCO API ${path.split("?")[0]}: HTTP ${r.status}`);
+  }
   return r.json();
 }
 
@@ -148,13 +161,18 @@ const detect: Detect = (text) =>
     : Promise.resolve(null);
 
 async function handle(req: Request): Promise<Reply> {
-  if (req.type === "signIn") return signIn().then(() => ({ kind: "signedIn" }));
-  if (req.type === "signOut")
+  if (req.type === "signIn") {
+    return signIn().then(() => ({ kind: "signedIn" }));
+  }
+  if (req.type === "signOut") {
     return forgetTokens().then(() => ({ kind: "signedOut" }));
+  }
   try {
     return { kind: "loaded", song: await loadSong(get, detect, req.songId) };
   } catch (e) {
-    if (e instanceof SignedOut) return { kind: "signedOut" };
+    if (e instanceof SignedOut) {
+      return { kind: "signedOut" };
+    }
     throw e;
   }
 }
