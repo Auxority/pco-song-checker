@@ -108,13 +108,14 @@ async function runOnce(dryRun: boolean) {
       days: plan.days,
       songs: plan.songs.length,
       open: open.length,
+      leaders: plan.leaders.length,
       today,
     });
     const to = plan.leaders.map((l) => l.email).join(",");
     console.log(
       `Plan ${plan.id} ${plan.date}: ${plan.songs.length} songs, ${open.length} open, email ${email ?? "none"}${to ? "" : " (no worship leader)"}`,
     );
-    if (email && to) {
+    if (email) {
       send(dryRun ? setting("REPLY_TO") : to, leaderEmail(plan, email));
     }
     const saved: State =

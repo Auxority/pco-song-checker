@@ -2,8 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { daysUntil, next, type State } from "./schedule.ts";
 
-const run = (days: number, songs: number, open: number, state: State = {}) =>
-  next(state, { days, songs, open, today: `day-${days}` });
+const run = (
+  days: number,
+  songs: number,
+  open: number,
+  state: State = {},
+  leaders = 1,
+) => next(state, { days, songs, open, leaders, today: `day-${days}` });
 
 test("days between two calendar dates", () => {
   assert.equal(daysUntil("2026-12-06", "2026-12-20"), 14);
@@ -68,4 +73,11 @@ test("first email and reminder never go out on the same day", () => {
   const { email, state } = run(2, 5, 2);
   assert.equal(email, "first");
   assert.equal(run(2, 5, 2, state).email, null);
+});
+
+test("without a worship leader nothing is sent or marked, so a leader added later still gets the email", () => {
+  const nobody = run(14, 5, 2, {}, 0);
+  assert.equal(nobody.email, null);
+  assert.equal(nobody.state.first, undefined);
+  assert.equal(run(12, 5, 2, nobody.state).email, "first");
 });

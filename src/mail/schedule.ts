@@ -16,6 +16,8 @@ export type Today = {
   days: number;
   songs: number;
   open: number;
+  // Worship leaders with an email address; without one nothing is sent, and nothing marked as sent.
+  leaders: number;
   today: string;
 };
 
@@ -29,9 +31,9 @@ export function daysUntil(from: string, to: string): number {
 // Ranges instead of exact days, so a day the trigger didn't run is caught up the next day.
 export function next(
   state: State,
-  { days, songs, open, today }: Today,
+  { days, songs, open, leaders, today }: Today,
 ): { email: Email | null; state: State } {
-  if (days > 14 || days < 0) {
+  if (days > 14 || days < 0 || leaders === 0) {
     return { email: null, state };
   }
   const seen: State = { hadSongs: songs > 0, ...state };
