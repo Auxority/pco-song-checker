@@ -36,3 +36,14 @@ A few things to keep in mind:
 - Every rule lives in `src/rules/` and has a test. That folder doesn't use browser APIs, so the rules can run outside the extension too.
 - All text the user sees goes in `_locales/en/messages.json`.
 - Try your change in both Firefox and Chrome.
+
+## Song check emails
+
+`src/mail/` is a Google Apps Script that checks the songs of every plan in the next two weeks with the same rules. It emails the worship leader 14 days ahead (7 when no songs were planned yet), reminds them 2 days ahead, and sends an overview every Monday. `npm run build` puts it in `dist/mail/`.
+
+Set it up once:
+
+1. As beheer@kerkdefontein.nl, create an Apps Script project and share it with the developer as editor. Its script ID goes in the GitHub variable `APPS_SCRIPT_ID`.
+2. Turn on the Apps Script API at script.google.com/home/usersettings, run `npx clasp login` and put `~/.clasprc.json` in the GitHub secret `CLASPRC_JSON`. A `v*` tag then pushes the script after the `stores` approval.
+3. In the project settings, add the script properties `PCO_APP_ID` and `PCO_SECRET` (a Personal Access Token from api.planningcenteronline.com/oauth/applications), `REPLY_TO`, `OVERVIEW_TO` (comma-separated) and, if the position isn't called "Worship Leader", `LEADER_POSITION`.
+4. Run `preview` from the editor: every email goes to `REPLY_TO` and nothing is saved. Then, as beheer@, run `setUp` once to start the daily run at 08:00.

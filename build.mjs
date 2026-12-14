@@ -42,3 +42,22 @@ for (const browser of ["chrome", "firefox"]) {
     filter: (f) => !f.endsWith(".svg"),
   });
 }
+
+// The mailer for Google Apps Script: one file of plain functions, no modules.
+// Apps Script only lists and triggers top-level functions, so the footer adds them.
+await rm("dist/mail", { recursive: true, force: true });
+await build({
+  entryPoints: ["src/mail/main.ts"],
+  bundle: true,
+  format: "iife",
+  globalName: "Mailer",
+  outfile: "dist/mail/Code.js",
+  footer: {
+    js: [
+      "function run() { return Mailer.run(); }",
+      "function preview() { return Mailer.preview(); }",
+      "function setUp() { return Mailer.setUp(); }",
+    ].join("\n"),
+  },
+});
+await cp("src/mail/appsscript.json", "dist/mail/appsscript.json");
