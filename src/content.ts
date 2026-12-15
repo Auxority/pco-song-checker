@@ -446,3 +446,9 @@ document.addEventListener("change", (e) => {
 
 update();
 document.addEventListener("turbo:load", update);
+// Saving Song Information swaps PCS's header by a turbo-stream, with no turbo:load and the button inside it.
+new MutationObserver(() => {
+  if (!host.isConnected && pageFromUrl(location.href)) {
+    place();
+  }
+}).observe(document.documentElement, { childList: true, subtree: true });
