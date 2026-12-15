@@ -141,7 +141,12 @@ export async function checkPlannedSong(
   ref: SongRef,
   title: (rule: string) => string,
 ): Promise<SongCheck> {
-  const song = await loadSong(get, async () => null, ref.songId);
+  const song = await loadSong(
+    get,
+    async () => null,
+    ref.songId,
+    ref.arrangementId,
+  );
   const report = checkSong(song);
   const arrangement = song.arrangements.find((a) => a.id === ref.arrangementId);
   // Without an arrangement in the plan, only the song's own rules apply.

@@ -111,10 +111,12 @@ async function loadArrangement(
 }
 
 // One song with its tags, arrangements, keys and attachments; about 4 + 4 per arrangement API calls.
+// arrangementId limits the arrangements to that one (null: none), to save calls.
 export async function loadSong(
   get: Get,
   detect: Detect,
   songId: string,
+  arrangementId?: string | null,
 ): Promise<Song> {
   const path = `/songs/${encodeURIComponent(songId)}`;
   const [song, tags, arrangements, tagGroups] = await Promise.all([
@@ -137,9 +139,9 @@ export async function loadSong(
     bundel: groups.get("Bundel") ?? null,
     taal: groups.get("Taal") ?? null,
     arrangements: await Promise.all(
-      list<ArrangementAttributes>(arrangements).map((a) =>
-        loadArrangement(get, detect, path, groupNames, a),
-      ),
+      list<ArrangementAttributes>(arrangements)
+        .filter((a) => arrangementId === undefined || a.id === arrangementId)
+        .map((a) => loadArrangement(get, detect, path, groupNames, a)),
     ),
   };
 }

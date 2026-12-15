@@ -28,9 +28,18 @@ function setting(key: string, fallback?: string): string {
 const title = (rule: string) => t(`${rule}Title`);
 
 let auth = "";
+// One run reads each path once: /tag_groups for every song, a song planned twice.
+const cache = new Map<string, Doc>();
+
+function get(path: string): Promise<Doc> {
+  if (!cache.has(path)) {
+    cache.set(path, fetchPco(path));
+  }
+  return Promise.resolve(cache.get(path)!);
+}
 
 // PCO allows 100 requests per 20 seconds; on 429 it says how long to wait.
-function get(path: string): Promise<Doc> {
+function fetchPco(path: string): Doc {
   auth ||= Utilities.base64Encode(
     `${setting("PCO_CLIENT_ID")}:${setting("PCO_CLIENT_SECRET")}`,
   );
@@ -51,7 +60,7 @@ function get(path: string): Promise<Doc> {
         `PCO ${code} on ${path}: ${r.getContentText().slice(0, 300)}`,
       );
     }
-    return Promise.resolve(JSON.parse(r.getContentText()) as Doc);
+    return JSON.parse(r.getContentText()) as Doc;
   }
 }
 
