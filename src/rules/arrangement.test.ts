@@ -60,11 +60,31 @@ test("at least one key", () => {
   assert.equal(status({ keys: [] }, "ruleKeys"), "error");
 });
 
-test("Origineel key matches the Original Key", () => {
+test("Origineel key exists", () => {
   assert.equal(status({}, "ruleOrigineelKey"), "warning");
   assert.equal(status({ keys: [origineel()] }, "ruleOrigineelKey"), "pass");
   assert.equal(
     status({ keys: [origineel({ startingKey: "D" })] }, "ruleOrigineelKey"),
+    "pass",
+    "a key in another key than the chord chart is still there",
+  );
+});
+
+test("Origineel key matches the Original Key", () => {
+  assert.equal(
+    status({}, "ruleOrigineelKeyMatch"),
+    undefined,
+    "without an Origineel key only the missing key is reported",
+  );
+  assert.equal(
+    status({ keys: [origineel()] }, "ruleOrigineelKeyMatch"),
+    "pass",
+  );
+  assert.equal(
+    status(
+      { keys: [origineel({ startingKey: "D" })] },
+      "ruleOrigineelKeyMatch",
+    ),
     "warning",
   );
   assert.equal(
@@ -73,7 +93,7 @@ test("Origineel key matches the Original Key", () => {
         keys: [origineel({ startingKey: "E", startingMinor: true })],
         chordChartKey: "Em",
       },
-      "ruleOrigineelKey",
+      "ruleOrigineelKeyMatch",
     ),
     "pass",
   );

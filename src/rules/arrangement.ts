@@ -43,7 +43,7 @@ export function arrangementRules(
   );
   findings.push(
     { rule: "ruleKeys", status: a.keys.length > 0 ? "pass" : "error" },
-    { rule: "ruleOrigineelKey", status: origineelMatches ? "pass" : "warning" },
+    { rule: "ruleOrigineelKey", status: origineel ? "pass" : "warning" },
     {
       rule: "ruleBpmMeter",
       status: a.bpm && a.bpm > 0 && a.meter?.trim() ? "pass" : "error",
@@ -52,6 +52,12 @@ export function arrangementRules(
     { rule: "ruleLeadSheet", status: leadSheet ? "pass" : "error" },
     { rule: "ruleSequence", status: a.sequence.length > 0 ? "pass" : "error" },
   );
+  if (origineel) {
+    findings.push({
+      rule: "ruleOrigineelKeyMatch",
+      status: origineelMatches ? "pass" : "warning",
+    });
+  }
   const expected = taalOf(song);
   if ((expected === "nl" || expected === "en") && a.language) {
     const top = a.language.languages[0];
