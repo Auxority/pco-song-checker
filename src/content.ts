@@ -169,9 +169,6 @@ function fixOf(f: Finding) {
 const reloadText = msg("reloadPage");
 
 function render() {
-  if (!host.isConnected) {
-    place();
-  } // PCS's editor header is rendered by React, which may drop the button
   if (!chrome.runtime?.id) {
     return showOnly(reloadText);
   }
@@ -375,14 +372,21 @@ document.addEventListener("keydown", (e) => {
 
 // Next to PCS's Actions button; viewers get no Actions, so then at the right of the title bar.
 // In the editor, left of "Create PDFs", found through the Back link to the arrangement. Without a header, floating.
+function headerSpots() {
+  return {
+    actions: document.querySelector(".tds-page-header__actions"),
+    titleBar: document.querySelector(".tds-page-header__title-bar"),
+    editorBar: page?.editor
+      ? document.querySelector(
+          `a[href="/songs/${page.songId}/arrangements/${page.arrangementId}"]`,
+        )?.nextElementSibling
+      : null,
+  };
+}
+const hasHeader = () => Object.values(headerSpots()).some(Boolean);
+
 function place() {
-  const actions = document.querySelector(".tds-page-header__actions");
-  const titleBar = document.querySelector(".tds-page-header__title-bar");
-  const editorBar = page?.editor
-    ? document.querySelector(
-        `a[href="/songs/${page.songId}/arrangements/${page.arrangementId}"]`,
-      )?.nextElementSibling
-    : null;
+  const { actions, titleBar, editorBar } = headerSpots();
   host.classList.toggle("floating", !actions && !titleBar && !editorBar);
   host.classList.toggle("pcsc-editor", !!editorBar);
   if (editorBar) {
@@ -446,9 +450,15 @@ document.addEventListener("change", (e) => {
 
 update();
 document.addEventListener("turbo:load", update);
-// Saving Song Information swaps PCS's header by a turbo-stream, with no turbo:load and the button inside it.
+// PCS drops the button without a turbo:load: a turbo-stream swaps the header after Song Information is saved,
+// and React may re-render the lyrics editor's header. A header that comes back after a gap
+// gets the button back from the floating fallback.
 new MutationObserver(() => {
-  if (!host.isConnected && pageFromUrl(location.href)) {
+  if (!pageFromUrl(location.href)) {
+    return;
+  }
+  const strayFloating = host.classList.contains("floating") && hasHeader();
+  if (!host.isConnected || strayFloating) {
     place();
   }
 }).observe(document.documentElement, { childList: true, subtree: true });
