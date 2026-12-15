@@ -51,6 +51,8 @@ await build({
   bundle: true,
   format: "iife",
   globalName: "Mailer",
+  // Apps Script's parser rejects newer syntax such as ||= that its V8 runtime would run.
+  target: "es2019",
   outfile: "dist/mail/Code.js",
   footer: {
     js: [
