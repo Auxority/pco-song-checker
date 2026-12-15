@@ -148,10 +148,16 @@
     "message": "No keys"
   },
   "ruleOrigineelKey": {
-    "message": "One key is called \"Origineel\", and it matches the Original Key in the lyrics & chords editor."
+    "message": "One key is called \"Origineel\"."
   },
   "ruleOrigineelKeyTitle": {
     "message": "No \"Origineel\" key"
+  },
+  "ruleOrigineelKeyMatch": {
+    "message": "The \"Origineel\" key matches the Original Key in the lyrics & chords editor."
+  },
+  "ruleOrigineelKeyMatchTitle": {
+    "message": "\"Origineel\" key isn't the Original Key"
   },
   "ruleBpmMeter": {
     "message": "BPM is above 0 and the time signature is filled in."
