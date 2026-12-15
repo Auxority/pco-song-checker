@@ -44,6 +44,6 @@ A few things to keep in mind:
 Set it up once:
 
 1. As beheer@kerkdefontein.nl, create an Apps Script project and share it with the developer as editor. Its script ID goes in the GitHub variable `APPS_SCRIPT_ID`.
-2. Turn on the Apps Script API at script.google.com/home/usersettings, run `npx clasp login` and put `~/.clasprc.json` in the GitHub secret `CLASPRC_JSON`. A `v*` tag then pushes the script after the `stores` approval.
+2. Turn on the Apps Script API at script.google.com/home/usersettings, run `npx @google/clasp login` and put `~/.clasprc.json` in the GitHub secret `CLASPRC_JSON`. A `v*` tag then pushes the script after the `stores` approval. To push it by hand: `CLASPRC_JSON="$(cat ~/.clasprc.json)" APPS_SCRIPT_ID=<id> node scripts/deploy-mail.mjs` after `npm run build`.
 3. In the project settings, add the script properties `PCO_CLIENT_ID` and `PCO_CLIENT_SECRET` (a Personal Access Token from api.planningcenteronline.com/oauth/applications), `REPLY_TO`, `OVERVIEW_TO` (comma-separated) and, if the position isn't called "Worship Leader", `LEADER_POSITION`.
 4. Run `preview` from the editor: every email goes to `REPLY_TO` and nothing is saved. Then, as beheer@, run `setUp` once to start the daily run at 08:00.

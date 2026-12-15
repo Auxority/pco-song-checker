@@ -12,7 +12,6 @@
     "lint": "oxlint"
   },
   "devDependencies": {
-    "@google/clasp": "3.4.1",
     "@types/chrome": "^0.3.10",
     "@types/node": "^26.6.11",
     "oxlint": "1.97.0",
