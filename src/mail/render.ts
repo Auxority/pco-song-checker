@@ -1,4 +1,5 @@
 import type { Email, State } from "./schedule.ts";
+import { t, tn } from "./text.ts";
 
 export type SongCheck = {
   title: string;
@@ -22,42 +23,22 @@ export type PlanCheck = {
 
 export type Mail = { subject: string; html: string; text: string };
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const WEEKDAYS_LONG = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
 const DAY = 24 * 60 * 60 * 1000;
+const names = (name: string) => t(name).split(",");
 
 const utc = (date: string) => new Date(`${date}T00:00:00Z`);
-const shortDate = (date: string) => {
-  const d = utc(date);
-  return `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
-};
+const weekday = (date: string) =>
+  names("mailWeekdaysShort")[utc(date).getUTCDay()] ?? "";
+const weekdayLong = (date: string) =>
+  names("mailWeekdaysLong")[utc(date).getUTCDay()] ?? "";
+const month = (date: string) =>
+  names("mailMonthsShort")[utc(date).getUTCMonth()] ?? "";
+const shortDate = (date: string) =>
+  t("mailDate", weekday(date), utc(date).getUTCDate(), month(date));
 const minusDays = (date: string, days: number) =>
   new Date(utc(date).getTime() - days * DAY).toISOString().slice(0, 10);
+const days = (n: number) => tn("mailDays", n);
 
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
 const firstName = (name: string) => name.split(" ")[0] ?? name;
 const isOpen = (s: SongCheck) => s.must.length + s.should.length > 0;
 
@@ -87,24 +68,23 @@ const card = (inner: string, padding = "18px") =>
   `<tr><td style="padding:0 0 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px"><tr><td style="padding:${padding}">${inner}</td></tr></table></td></tr>`;
 
 const page = (preheader: string, rows: string) =>
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"></head>` +
+  `<!doctype html><html lang="${esc(t("mailLanguage"))}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"></head>` +
   `<body style="margin:0;background:${C.ground};font-family:${C.font};color:${C.ink}">` +
   `<span style="display:none;max-height:0;overflow:hidden">${esc(preheader)}</span>` +
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.ground}"><tr><td align="center" style="padding:24px 12px 32px">` +
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px">` +
-  `<tr><td style="padding:0 4px 16px;font-size:15px;font-weight:700">Song check</td></tr>` +
+  `<tr><td style="padding:0 4px 16px;font-size:15px;font-weight:700">${esc(t("mailBrand"))}</td></tr>` +
   rows +
   `</table></td></tr></table></body></html>`;
-
 const dateTile = (date: string, tone: "dark" | "red" | "light") => {
   const d = utc(date);
   const bg = { dark: C.ink, red: C.must, light: "#e6e9df" }[tone];
   const fg = tone === "light" ? C.ink : "#ffffff";
   return (
     `<td width="52" style="width:52px;background:${bg};color:${fg};border-radius:12px;text-align:center;padding:8px 0;line-height:1.1">` +
-    `<div style="font-size:10px;font-weight:700;letter-spacing:1px">${WEEKDAYS[d.getUTCDay()]!.toUpperCase()}</div>` +
+    `<div style="font-size:10px;font-weight:700;letter-spacing:1px">${esc(weekday(date).toUpperCase())}</div>` +
     `<div style="font-size:22px;font-weight:800">${d.getUTCDate()}</div>` +
-    `<div style="font-size:10px;font-weight:700;letter-spacing:1px">${MONTHS[d.getUTCMonth()]!.toUpperCase()}</div></td>`
+    `<div style="font-size:10px;font-weight:700;letter-spacing:1px">${esc(month(date).toUpperCase())}</div></td>`
   );
 };
 
@@ -125,22 +105,22 @@ const bar = (songs: SongCheck[]) =>
     .join("") +
   `</tr></table>`;
 
-const label = (kind: "MUST" | "SHOULD") =>
-  kind === "MUST"
-    ? `<span style="font-size:11px;font-weight:700;background:${C.must};color:#ffffff;padding:3px 7px;border-radius:6px">MUST</span>`
-    : `<span style="font-size:11px;font-weight:700;background:${C.shouldBg};color:${C.shouldInk};padding:3px 7px;border-radius:6px">SHOULD</span>`;
+const label = (kind: "must" | "should") =>
+  kind === "must"
+    ? `<span style="font-size:11px;font-weight:700;background:${C.must};color:#ffffff;padding:3px 7px;border-radius:6px">${esc(t("mailMustLabel"))}</span>`
+    : `<span style="font-size:11px;font-weight:700;background:${C.shouldBg};color:${C.shouldInk};padding:3px 7px;border-radius:6px">${esc(t("mailShouldLabel"))}</span>`;
 
 const button = (href: string, text: string, solid?: string) =>
   `<a href="${esc(href)}" style="display:block;text-align:center;padding:12px;border-radius:10px;font-size:15px;font-weight:600;text-decoration:none;` +
   (solid
     ? `background:${solid};color:#ffffff`
     : `border:1.5px solid #c9d1bf;color:#2e5016`) +
-  `">${text} &rsaquo;</a>`;
+  `">${esc(text)} &rsaquo;</a>`;
 
 const songCard = (s: SongCheck, solid?: string) => {
   const findings = [
-    ...s.must.map((t) => [label("MUST"), t] as const),
-    ...s.should.map((t) => [label("SHOULD"), t] as const),
+    ...s.must.map((t) => [label("must"), t] as const),
+    ...s.should.map((t) => [label("should"), t] as const),
   ]
     .map(
       ([l, t]) =>
@@ -151,7 +131,7 @@ const songCard = (s: SongCheck, solid?: string) => {
     `<div style="font-size:17px;font-weight:700">${esc(s.title)}</div>` +
       `<div style="font-size:13px;color:${C.muted}">${esc(s.arrangement)}</div>` +
       `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:10px 0 14px">${findings}</table>` +
-      button(s.url, solid ? "Fix it now" : "Open song", solid),
+      button(s.url, t(solid ? "mailFixNow" : "mailOpenSong"), solid),
   );
 };
 
@@ -160,73 +140,78 @@ const footnote = (text: string) =>
 
 const songText = (s: SongCheck) =>
   [
-    `${s.title}`,
-    ...s.must.map((t) => `- Must: ${t}`),
-    ...s.should.map((t) => `- Should: ${t}`),
+    s.title,
+    ...s.must.map((rule) => t("mailTextMust", rule)),
+    ...s.should.map((rule) => t("mailTextShould", rule)),
     s.url,
   ].join("\n");
+
+const heading = (text: string) =>
+  `<div style="font-size:17px;font-weight:700">${esc(text)}</div>`;
+const lead = (text: string) =>
+  `<div style="font-size:14px;line-height:1.4">${esc(text)}</div>`;
 
 export function leaderEmail(plan: PlanCheck, email: Email): Mail {
   const open = plan.songs.filter(isOpen);
   const ready = plan.songs.length - open.length;
-  const name = esc(firstName(plan.leaders[0]?.name ?? ""));
+  const hi = t("mailHi", firstName(plan.leaders[0]?.name ?? ""));
   const date = shortDate(plan.date);
-  const sign = "Questions? Ask Levi or Mischa.";
 
   if (email === "noSongs") {
-    const subject = `${date}: no songs planned yet`;
-    const body = `${esc(plan.title)} has no songs yet. Plan them this week so there's time to fix anything before the service.`;
+    const body = t("mailNoSongsBody", plan.title, date);
     return {
-      subject,
+      subject: t("mailNoSongsSubject", date),
       html: page(
-        `${plan.title} is in ${plan.days} days`,
+        t("mailNoSongsPreheader", plan.title, days(plan.days)),
         card(
-          header(
-            plan.date,
-            "light",
-            `<div style="font-size:17px;font-weight:700">Hi ${name},</div><div style="font-size:14px;line-height:1.4">${body}</div>`,
-          ) +
+          header(plan.date, "light", heading(hi) + lead(body)) +
             `<div style="height:18px"></div>` +
-            button(plan.url, "Open the plan", C.green),
+            button(plan.url, t("mailOpenPlan"), C.green),
           "20px",
-        ) + footnote(sign),
+        ) + footnote(esc(t("mailAsk"))),
       ),
-      text: `Hi ${firstName(plan.leaders[0]?.name ?? "")},\n\n${plan.title} on ${date} has no songs yet. Plan them this week so there's time to fix anything before the service.\n\n${plan.url}\n\n${sign}`,
+      text: [hi, body, plan.url, t("mailAsk")].join("\n\n"),
     };
   }
 
   const reminder = email === "reminder";
   const titles = open.map((s) => s.title);
-  const needs = plural(open.length, "song needs", "songs need");
   const subject = reminder
-    ? `${WEEKDAYS_LONG[utc(plan.date).getUTCDay()]}: ${open.length === 1 ? `${titles[0]} still needs` : `${open.length} songs still need`} work`
-    : `${date}: ${needs} work`;
+    ? tn(
+        "mailReminderSubject",
+        open.length,
+        weekdayLong(plan.date),
+        titles[0] ?? "",
+      )
+    : tn("mailFirstSubject", open.length, date);
   const intro = reminder
-    ? `<div style="font-size:17px;font-weight:700">${WEEKDAYS_LONG[utc(plan.date).getUTCDay()]} is in ${plural(plan.days, "day", "days")}</div><div style="font-size:14px;line-height:1.4">${open.length === 1 ? "One song still needs work before it can" : `${open.length} songs still need work before they can`} go on the screen.</div>`
-    : `<div style="font-size:17px;font-weight:700">Hi ${name},</div><div style="font-size:14px;line-height:1.4">${needs} work before ${open.length === 1 ? "it goes" : "they go"} on the screen.</div>`;
+    ? heading(
+        t("mailReminderHeading", weekdayLong(plan.date), days(plan.days)),
+      ) + lead(tn("mailReminderIntro", open.length))
+    : heading(hi) + lead(tn("mailFirstIntro", open.length));
   const fixed = (plan.state.openAtFirst ?? []).filter(
-    (t) => !titles.includes(t),
+    (title) => !titles.includes(title),
   );
   const thanks = reminder
     ? fixed
         .map(
-          (t) =>
-            `<tr><td style="padding:0 0 16px"><div style="background:#e5eedb;border-radius:12px;padding:12px 16px;font-size:14px;color:#2e5016">&#10003; <strong>${esc(t)}</strong> is fixed. Thanks!</div></td></tr>`,
+          (title) =>
+            `<tr><td style="padding:0 0 16px"><div style="background:#e5eedb;border-radius:12px;padding:12px 16px;font-size:14px;color:#2e5016">&#10003; ${esc(t("mailFixed", title))}</div></td></tr>`,
         )
         .join("")
     : "";
   const later = reminder
-    ? `This is the last email for this service. Can't fix it in time? Ask Levi or Mischa.`
-    : `<strong>Must</strong> = fix before the service. <strong>Should</strong> = fix when you can.<br>Still open on ${shortDate(minusDays(plan.date, 2))}? You get one reminder. ${sign}`;
+    ? esc(t("mailLastEmail"))
+    : `${esc(t("mailLegend"))}<br>${esc(t("mailReminderNote", shortDate(minusDays(plan.date, 2))))} ${esc(t("mailAsk"))}`;
 
   return {
     subject,
     html: page(
-      `${titles.join(" and ")} · ${plural(plan.days, "day", "days")} to go`,
+      t("mailPreheader", titles.join(` ${t("mailAnd")} `), days(plan.days)),
       card(
         header(plan.date, reminder ? "red" : "dark", intro) +
           bar(plan.songs) +
-          `<div style="font-size:13px;color:${C.muted};padding-top:8px">${ready} of ${plural(plan.songs.length, "song", "songs")} ready</div>`,
+          `<div style="font-size:13px;color:${C.muted};padding-top:8px">${esc(tn("mailReadyOf", plan.songs.length, ready))}</div>`,
         "20px",
       ) +
         open.map((s) => songCard(s, reminder ? C.must : undefined)).join("") +
@@ -234,11 +219,11 @@ export function leaderEmail(plan: PlanCheck, email: Email): Mail {
         footnote(later),
     ),
     text: [
-      `Hi ${firstName(plan.leaders[0]?.name ?? "")},`,
-      `${needs} work before ${plan.title} on ${date}.`,
+      hi,
+      tn("mailTextIntro", open.length, plan.title, date),
       ...open.map(songText),
-      ...fixed.map((t) => `${t} is fixed. Thanks!`),
-      sign,
+      ...(reminder ? fixed.map((title) => t("mailFixed", title)) : []),
+      t("mailAsk"),
     ].join("\n\n"),
   };
 }
@@ -252,18 +237,19 @@ const count = (n: number, bg: string, fg: string) =>
 function nextEmail(plan: PlanCheck): string {
   const leader = plan.leaders[0];
   if (!leader) {
-    return "No worship leader";
+    return t("mailNoLeader");
   }
-  const who = esc(firstName(leader.name));
+  const who = firstName(leader.name);
   const s = plan.state;
   if (s.reminder) {
-    return `${who} got a reminder on ${shortDate(s.reminder)}`;
+    return t("mailGotReminder", who, shortDate(s.reminder));
   }
-  if (s.first || s.noSongs) {
-    return `${who} was emailed on ${shortDate((s.first ?? s.noSongs)!)}`;
+  const emailed = s.first ?? s.noSongs;
+  if (emailed) {
+    return t("mailWasEmailed", who, shortDate(emailed));
   }
   if (!plan.songs.length && plan.days > 7) {
-    return `${who} gets an email on ${shortDate(minusDays(plan.date, 7))} if it's still empty`;
+    return t("mailEmailIfEmpty", who, shortDate(minusDays(plan.date, 7)));
   }
   return "";
 }
@@ -272,10 +258,10 @@ function serviceCard(plan: PlanCheck): string {
   const open = plan.songs.filter(isOpen);
   const clean = plan.songs.filter((s) => !isOpen(s));
   const status = !plan.songs.length
-    ? `<span style="font-size:12px;font-weight:700;color:#4a5045;background:#eceee7;padding:4px 9px;border-radius:999px">No songs</span>`
+    ? `<span style="font-size:12px;font-weight:700;color:#4a5045;background:#eceee7;padding:4px 9px;border-radius:999px">${esc(t("mailNoSongs"))}</span>`
     : open.length
-      ? `<span style="font-size:12px;font-weight:700;color:${C.must};background:#fbe4e2;padding:4px 9px;border-radius:999px">${open.length} to fix</span>`
-      : `<span style="font-size:12px;font-weight:700;color:${C.green};background:#e5eedb;padding:4px 9px;border-radius:999px">Ready</span>`;
+      ? `<span style="font-size:12px;font-weight:700;color:${C.must};background:#fbe4e2;padding:4px 9px;border-radius:999px">${esc(t("mailToFix", open.length))}</span>`
+      : `<span style="font-size:12px;font-weight:700;color:${C.green};background:#e5eedb;padding:4px 9px;border-radius:999px">${esc(t("mailReady"))}</span>`;
   const leader = plan.leaders.map((l) => esc(firstName(l.name))).join(", ");
   const rows = open
     .map(
@@ -286,7 +272,7 @@ function serviceCard(plan: PlanCheck): string {
     )
     .join("");
   const ready = clean.length
-    ? `<tr><td style="border-top:1px solid ${C.line};padding:12px 18px;font-size:13px;line-height:1.45;color:${C.muted}"><span style="color:${C.green};font-weight:600">&#10003; ${clean.length} ready:</span> ${clean.map((s) => esc(s.title)).join(", ")}</td></tr>`
+    ? `<tr><td style="border-top:1px solid ${C.line};padding:12px 18px;font-size:13px;line-height:1.45;color:${C.muted}"><span style="color:${C.green};font-weight:600">&#10003; ${esc(t("mailReadyList", clean.length))}</span> ${clean.map((s) => esc(s.title)).join(", ")}</td></tr>`
     : "";
   const note = nextEmail(plan);
   return card(
@@ -294,12 +280,12 @@ function serviceCard(plan: PlanCheck): string {
       `<tr><td style="padding:16px 18px 14px">${header(
         plan.date,
         plan.songs.length ? "dark" : "light",
-        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td><div style="font-size:16px;font-weight:700"><a href="${esc(plan.url)}" style="color:${C.ink};text-decoration:none">${esc(plan.title)}</a></div><div style="font-size:13px;color:${C.muted}">${leader ? `${leader} · ` : ""}in ${plural(plan.days, "day", "days")}</div></td><td align="right">${status}</td></tr></table>`,
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td><div style="font-size:16px;font-weight:700"><a href="${esc(plan.url)}" style="color:${C.ink};text-decoration:none">${esc(plan.title)}</a></div><div style="font-size:13px;color:${C.muted}">${leader ? `${leader} · ` : ""}${esc(t("mailInDays", days(plan.days)))}</div></td><td align="right">${status}</td></tr></table>`,
       )}</td></tr>` +
       rows +
       ready +
       (note
-        ? `<tr><td style="padding:10px 18px;background:#f7f8f4;font-size:12px;color:${C.muted};border-radius:0 0 16px 16px">${note}</td></tr>`
+        ? `<tr><td style="padding:10px 18px;background:#f7f8f4;font-size:12px;color:${C.muted};border-radius:0 0 16px 16px">${esc(note)}</td></tr>`
         : "") +
       `</table>`,
     "0",
@@ -312,31 +298,36 @@ export function overviewEmail(plans: PlanCheck[]): Mail {
   const must = songs.reduce((n, s) => n + s.must.length, 0);
   const should = songs.reduce((n, s) => n + s.should.length, 0);
   const subject = open.length
-    ? `${plural(open.length, "song", "songs")} to fix in the next 2 weeks`
-    : "All songs ready for the next 2 weeks";
+    ? tn("mailOverviewSubject", open.length)
+    : t("mailOverviewSubjectNone");
   const preheader = plans
     .map((p) => {
       const n = p.songs.filter(isOpen).length;
-      return `${shortDate(p.date)}: ${p.songs.length ? (n ? plural(n, "song", "songs") : "ready") : "no songs yet"}`;
+      const status = !p.songs.length
+        ? t("mailPreNoSongs")
+        : n
+          ? tn("mailSongs", n)
+          : t("mailPreReady");
+      return `${shortDate(p.date)}: ${status}`;
     })
     .join(" · ");
   const summary = card(
     `<div style="font-size:40px;font-weight:800;line-height:1">${open.length}</div>` +
-      `<div style="font-size:16px;padding:6px 0 14px">${open.length === 1 ? "song" : "songs"} to fix before ${open.length === 1 ? "it goes" : "they go"} on the screen</div>` +
-      `<span style="display:inline-block;background:${C.must};color:#ffffff;padding:5px 11px;border-radius:999px;font-size:13px;font-weight:600;margin-right:6px">${must} must fix</span>` +
-      `<span style="display:inline-block;background:${C.shouldBg};color:${C.shouldInk};padding:5px 11px;border-radius:999px;font-size:13px;font-weight:600">${should} should fix</span>`,
+      `<div style="font-size:16px;padding:6px 0 14px">${esc(tn("mailSummary", open.length))}</div>` +
+      `<span style="display:inline-block;background:${C.must};color:#ffffff;padding:5px 11px;border-radius:999px;font-size:13px;font-weight:600;margin-right:6px">${esc(t("checkMust", must))}</span>` +
+      `<span style="display:inline-block;background:${C.shouldBg};color:${C.shouldInk};padding:5px 11px;border-radius:999px;font-size:13px;font-weight:600">${esc(t("checkShould", should))}</span>`,
     "20px",
   );
   const text = plans
     .map((p) =>
       [
-        `${shortDate(p.date)} · ${p.title} · ${p.leaders.map((l) => l.name).join(", ") || "No worship leader"}`,
+        `${shortDate(p.date)} · ${p.title} · ${p.leaders.map((l) => l.name).join(", ") || t("mailNoLeader")}`,
         ...(p.songs.length
           ? p.songs.map(
               (s) =>
-                `  ${s.title}: ${s.must.length} must, ${s.should.length} should`,
+                `  ${t("mailTextSong", s.title, s.must.length, s.should.length)}`,
             )
-          : ["  No songs yet"]),
+          : [`  ${t("mailTextNoSongs")}`]),
       ].join("\n"),
     )
     .join("\n\n");
@@ -347,10 +338,8 @@ export function overviewEmail(plans: PlanCheck[]): Mail {
       summary +
         (plans.length
           ? plans.map(serviceCard).join("")
-          : card(`No services in the next 2 weeks.`)) +
-        footnote(
-          `Red = must fix, yellow = should fix. Tap a song to open it in Planning Center. You get this every Monday.`,
-        ),
+          : card(esc(t("mailNoServices")))) +
+        footnote(esc(t("mailOverviewFooter"))),
     ),
     text,
   };

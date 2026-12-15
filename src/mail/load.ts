@@ -2,6 +2,7 @@ import { loadSong, type Doc, type Get } from "../pco.ts";
 import { checkSong, summarize, type Summary } from "../rules/check.ts";
 import type { SongCheck } from "./render.ts";
 import { daysUntil } from "./schedule.ts";
+import { t } from "./text.ts";
 
 type Resource<A> = {
   id: string;
@@ -144,7 +145,7 @@ export async function checkPlannedSong(
     : `${SONG_URL}/${song.id}`;
   return {
     title: song.title,
-    arrangement: arrangement?.name ?? "No arrangement chosen",
+    arrangement: arrangement?.name ?? t("mailNoArrangement"),
     url,
     ...findingTitles(summary, title),
   };

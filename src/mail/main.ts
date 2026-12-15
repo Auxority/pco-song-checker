@@ -1,5 +1,4 @@
 // Apps Script entry: build.mjs bundles this into dist/mail/Code.js with global stubs for run, preview and setUp.
-import messages from "../../_locales/en/messages.json" with { type: "json" };
 import type { Doc } from "../pco.ts";
 import { checkPlannedSong, loadPlans, type SongRef } from "./load.ts";
 import {
@@ -10,9 +9,9 @@ import {
   type SongCheck,
 } from "./render.ts";
 import { next, type State } from "./schedule.ts";
+import { t } from "./text.ts";
 
 const PCO = "https://api.planningcenteronline.com/services/v2";
-const SENDER_NAME = "Song check (De Fontein)";
 const STATE_PREFIX = "plan:";
 const MONDAY = "1";
 
@@ -26,8 +25,7 @@ function setting(key: string, fallback?: string): string {
   return value;
 }
 
-const titles = messages as Record<string, { message: string }>;
-const title = (rule: string) => titles[`${rule}Title`]?.message ?? rule;
+const title = (rule: string) => t(`${rule}Title`);
 
 let auth = "";
 
@@ -92,7 +90,7 @@ function send(to: string, mail: Mail) {
     subject: mail.subject,
     body: mail.text,
     htmlBody: mail.html,
-    name: SENDER_NAME,
+    name: t("mailSender"),
     replyTo: setting("REPLY_TO"),
   });
 }
@@ -159,10 +157,10 @@ async function guarded(dryRun: boolean) {
     console.error(error);
     MailApp.sendEmail({
       to: setting("REPLY_TO"),
-      subject: "Song check failed",
+      subject: t("mailFailedSubject"),
       body: error,
       htmlBody: `<pre>${error.replace(/</g, "&lt;")}</pre>`,
-      name: SENDER_NAME,
+      name: t("mailSender"),
       replyTo: setting("REPLY_TO"),
     });
   }

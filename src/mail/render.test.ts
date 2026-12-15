@@ -51,7 +51,7 @@ test("reminder thanks for songs fixed since the first email", () => {
     "reminder",
   );
   assert.equal(mail.subject, "Sunday: Ancient Of Days still needs work");
-  assert.match(mail.html, /Goede Vader<\/strong> is fixed/);
+  assert.match(mail.html, /Goede Vader is fixed\. Thanks!/);
 });
 
 test("no-songs email", () => {
