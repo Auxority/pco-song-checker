@@ -209,6 +209,7 @@ function footer(ccliNumber: number | null = null) {
     { className: "footer" },
     el("button", {
       type: "button",
+      className: "again",
       textContent: msg("checkAgain"),
       onclick: () => load(),
     }),
@@ -299,17 +300,40 @@ function showReport(saved: Song) {
   );
 }
 
+// The song being checked now, so opening the menu during a check doesn't start a second one.
+let checking: string | null = null;
+
 async function load() {
   const songId = page?.songId;
-  if (!songId) {
+  if (!songId || checking === songId) {
     return;
   }
-  state = { kind: "loading" };
-  render();
+  checking = songId;
+  // A recheck of the song on screen keeps its report until the new one is in, so the list doesn't flicker.
+  const recheck = state.kind === "loaded" && state.song.id === songId;
+  const again = menu.querySelector<HTMLButtonElement>("button.again");
+  if (recheck && again) {
+    again.textContent = msg("checkLoading");
+    again.disabled = true;
+  } else if (!recheck) {
+    state = { kind: "loading" };
+    render();
+  }
   const res = await ask({ type: "loadSong", songId });
+  if (checking === songId) {
+    checking = null;
+  }
   if (songId !== page?.songId) {
     return;
   } // the user moved on to another song meanwhile
+  // Rebuilding an unchanged report would only fold up the finding the user just opened.
+  if (recheck && JSON.stringify(res) === JSON.stringify(state)) {
+    if (again) {
+      again.textContent = msg("checkAgain");
+      again.disabled = false;
+    }
+    return;
+  }
   state = res;
   render();
 }
@@ -321,7 +345,13 @@ function toggle(open = menu.hidden) {
 
 button.addEventListener("click", async () => {
   if (state.kind !== "signedOut") {
-    return toggle();
+    const opening = menu.hidden;
+    toggle();
+    // PCS saves edits like BPM or a key without telling the page, so opening the menu checks again.
+    if (opening) {
+      void load();
+    }
+    return;
   }
   button.disabled = true;
   const res = await ask({ type: "signIn" });
