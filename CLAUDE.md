@@ -4,7 +4,7 @@ Chrome and Firefox extension that checks Planning Center Services songs against 
 
 ## Rules
 
-- No runtime dependencies, and no Vite or frameworks: the build stays one short script, esbuild for the extension and Rollup for the Apps Script mailer (esbuild turns its top-level consts into var).
+- No runtime dependencies, and no Vite or frameworks: the build stays one short Rolldown script, for the extension and the Apps Script mailer.
 - `src/rules/` stays free of browser APIs, so a Google Apps Script can reuse it later.
 - Every user-facing text goes in `_locales/en/messages.json`.
 - Every rule gets a test.

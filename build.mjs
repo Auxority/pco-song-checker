@@ -1,5 +1,4 @@
-import { build, transform } from "esbuild";
-import { rollup } from "rollup";
+import { build } from "rolldown";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
@@ -27,12 +26,16 @@ const perBrowser = {
 for (const browser of ["chrome", "firefox"]) {
   const out = `dist/${browser}`;
   await rm(out, { recursive: true, force: true });
-  await build({
-    entryPoints: ["src/content.ts", "src/background.ts"],
-    bundle: true,
-    outdir: out,
-    loader: { ".css": "text" },
-  });
+  // One build per script: IIFE output can't share code between entries.
+  for (const name of ["content", "background"]) {
+    await build({
+      input: `src/${name}.ts`,
+      moduleTypes: { ".css": "text" },
+      // background.ts exports accessToken for its tests only; the browser never reads an export.
+      checks: { missingNameOptionForIifeExport: false },
+      output: { file: `${out}/${name}.js`, format: "iife" },
+    });
+  }
   await writeFile(
     `${out}/manifest.json`,
     JSON.stringify({ ...manifest, ...perBrowser[browser], version }, null, 2),
@@ -44,31 +47,17 @@ for (const browser of ["chrome", "firefox"]) {
   });
 }
 
-// The mailer for Google Apps Script: one file without modules. Rollup bundles it, because esbuild turns every
-// top-level const into var when bundling; esbuild only strips the types, file by file.
+// The mailer for Google Apps Script: one file without modules.
 await rm("dist/mail", { recursive: true, force: true });
-const mail = await rollup({
+const mail = await build({
   input: "src/mail/main.ts",
-  plugins: [
-    {
-      name: "typescript-and-json",
-      async transform(code, id) {
-        if (id.endsWith(".json")) {
-          return `const json = ${code};\nexport default json;`;
-        }
-        if (id.endsWith(".ts")) {
-          // Apps Script's parser rejects syntax newer than its V8 runtime runs, such as ||=.
-          return (await transform(code, { loader: "ts", target: "es2020" }))
-            .code;
-        }
-        return null;
-      },
-    },
-  ],
+  write: false,
+  // Apps Script's parser rejects syntax newer than its V8 runtime runs, such as ||=.
+  transform: { target: "es2020" },
+  output: { format: "es" },
 });
-const { output } = await mail.generate({ format: "es" });
 // Apps Script has no modules: main.ts's exports stay behind as plain top-level functions.
-const mailCode = output[0].code.replace(/\nexport \{[^}]*\};\s*$/, "\n");
+const mailCode = mail.output[0].code.replace(/\nexport \{[^}]*\};\s*$/, "\n");
 if (/^\s*(export|import)\b/m.test(mailCode)) {
   throw new Error("dist/mail/Code.js still has an import or export");
 }
