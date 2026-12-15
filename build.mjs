@@ -1,5 +1,6 @@
-import { build } from "esbuild";
-import { cp, readFile, rm, writeFile } from "node:fs/promises";
+import { build, transform } from "esbuild";
+import { rollup } from "rollup";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
 const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
@@ -43,23 +44,34 @@ for (const browser of ["chrome", "firefox"]) {
   });
 }
 
-// The mailer for Google Apps Script: one file of plain functions, no modules.
-// Apps Script only lists and triggers top-level functions, so the footer adds them.
+// The mailer for Google Apps Script: one file without modules. Rollup bundles it, because esbuild turns every
+// top-level const into var when bundling; esbuild only strips the types, file by file.
 await rm("dist/mail", { recursive: true, force: true });
-await build({
-  entryPoints: ["src/mail/main.ts"],
-  bundle: true,
-  format: "iife",
-  globalName: "Mailer",
-  // Apps Script's parser rejects newer syntax such as ||= that its V8 runtime would run.
-  target: "es2019",
-  outfile: "dist/mail/Code.js",
-  footer: {
-    js: [
-      "function run() { return Mailer.run(); }",
-      "function preview() { return Mailer.preview(); }",
-      "function setUp() { return Mailer.setUp(); }",
-    ].join("\n"),
-  },
+const mail = await rollup({
+  input: "src/mail/main.ts",
+  plugins: [
+    {
+      name: "typescript-and-json",
+      async transform(code, id) {
+        if (id.endsWith(".json")) {
+          return `const json = ${code};\nexport default json;`;
+        }
+        if (id.endsWith(".ts")) {
+          // Apps Script's parser rejects syntax newer than its V8 runtime runs, such as ||=.
+          return (await transform(code, { loader: "ts", target: "es2020" }))
+            .code;
+        }
+        return null;
+      },
+    },
+  ],
 });
+const { output } = await mail.generate({ format: "es" });
+// Apps Script has no modules: main.ts's exports stay behind as plain top-level functions.
+const mailCode = output[0].code.replace(/\nexport \{[^}]*\};\s*$/, "\n");
+if (/^\s*(export|import)\b/m.test(mailCode)) {
+  throw new Error("dist/mail/Code.js still has an import or export");
+}
+await mkdir("dist/mail", { recursive: true });
+await writeFile("dist/mail/Code.js", mailCode);
 await cp("src/mail/appsscript.json", "dist/mail/appsscript.json");

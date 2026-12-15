@@ -1,4 +1,4 @@
-// Apps Script entry: build.mjs bundles this into dist/mail/Code.js with global stubs for run, preview and setUp.
+// Apps Script entry: build.mjs bundles this into dist/mail/Code.js.
 import type { Doc } from "../pco.ts";
 import { checkPlannedSong, loadPlans, type SongRef } from "./load.ts";
 import {
@@ -111,7 +111,7 @@ async function runOnce(dryRun: boolean) {
     });
     const to = plan.leaders.map((l) => l.email).join(",");
     console.log(
-      `Plan ${plan.id} ${plan.date}: ${plan.songs.length} songs, ${open.length} open, email ${email ?? "none"}${to ? "" : " (no worship leader)"}`,
+      `Plan ${plan.id} ${plan.date}: ${plan.songs.length} songs, ${open.length} open, email ${email ?? "none"}${to ? "" : ` (no worship leader with an email address; positions: ${plan.positions.join(", ") || "none"})`}`,
     );
     if (email) {
       send(dryRun ? setting("REPLY_TO") : to, leaderEmail(plan, email));
@@ -166,8 +166,15 @@ async function guarded(dryRun: boolean) {
   }
 }
 
-export const run = () => guarded(false);
-export const preview = () => guarded(true);
+// Apps Script lists and triggers top-level function declarations; build.mjs keeps these as such.
+export function run() {
+  return guarded(false);
+}
+
+// Every email to REPLY_TO, nothing saved.
+export function preview() {
+  return guarded(true);
+}
 
 // Run once as the account that sends the emails: Apps Script runs a trigger as its creator.
 export function setUp() {

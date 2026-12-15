@@ -23,6 +23,8 @@ export type UpcomingPlan = {
   days: number;
   url: string;
   leaders: { name: string; email: string }[];
+  // Every position on the plan, so a log can show why no worship leader matched.
+  positions: string[];
   songs: SongRef[];
 };
 
@@ -76,9 +78,12 @@ export async function loadPlans(
               `${base}/${p.id}/team_members?filter=not_declined&per_page=100`,
             ),
           ]);
-          const leaders = list<{ name: string; team_position_name: string }>(
+          const people = list<{ name: string; team_position_name: string }>(
             members,
-          ).filter((m) => m.attributes.team_position_name === leaderPosition);
+          );
+          const leaders = people.filter(
+            (m) => m.attributes.team_position_name === leaderPosition,
+          );
           return {
             id: p.id,
             title: p.attributes.title || type.attributes.name,
@@ -93,6 +98,9 @@ export async function loadPlans(
                 })),
               )
             ).filter((l) => l.email),
+            positions: [
+              ...new Set(people.map((m) => m.attributes.team_position_name)),
+            ],
             songs: list<{ item_type: string }>(items)
               .filter(
                 (i) => i.attributes.item_type === "song" && rel(i, "song"),

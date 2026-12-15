@@ -93,6 +93,7 @@ test("upcoming plans within two weeks, with songs and worship leaders", async ()
       days: 6,
       url: "https://services.planningcenteronline.com/plans/1",
       leaders: [{ name: "Sanne de Vries", email: "sanne@example.org" }],
+      positions: ["Worship Leader", "Song Leader"],
       songs: [
         { songId: "5", arrangementId: "50" },
         { songId: "6", arrangementId: null },
@@ -105,6 +106,7 @@ test("upcoming plans within two weeks, with songs and worship leaders", async ()
       days: 10,
       url: "https://services.planningcenteronline.com/plans/2",
       leaders: [],
+      positions: [],
       songs: [],
     },
   ]);

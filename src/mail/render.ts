@@ -17,6 +17,7 @@ export type PlanCheck = {
   days: number; // from today to date
   url: string;
   leaders: { name: string; email: string }[];
+  positions: string[];
   songs: SongCheck[];
   state: State;
 };

@@ -9,6 +9,7 @@ const plan = (over: Partial<PlanCheck> = {}): PlanCheck => ({
   days: 14,
   url: "https://services.planningcenteronline.com/plans/1",
   leaders: [{ name: "Sanne de Vries", email: "sanne@example.org" }],
+  positions: ["Worship Leader"],
   songs: [
     {
       title: "Ancient Of Days",
