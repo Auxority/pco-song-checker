@@ -54,10 +54,14 @@ const mail = await build({
   write: false,
   // Apps Script's parser rejects syntax newer than its V8 runtime runs, such as ||=.
   transform: { target: "es2020" },
-  output: { format: "es" },
+  output: { format: "iife", name: "Mailer" },
 });
-// Apps Script has no modules: main.ts's exports stay behind as plain top-level functions.
-const mailCode = mail.output[0].code.replace(/\nexport \{[^}]*\};\s*$/, "\n");
+const { code, exports } = mail.output[0];
+// The editor's Run menu lists every top-level function, so only main.ts's exports get one.
+const entryPoints = exports
+  .map((name) => `function ${name}() {\n  return Mailer.${name}();\n}\n`)
+  .join("");
+const mailCode = `${code}\n${entryPoints}`;
 if (/^\s*(export|import)\b/m.test(mailCode)) {
   throw new Error("dist/mail/Code.js still has an import or export");
 }
