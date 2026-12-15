@@ -104,7 +104,7 @@ jobs:
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
 
   # Pushes the mailer to Google Apps Script after a reviewer approves the "stores" environment.
-  # CLASPRC_JSON is ~/.clasprc.json from `npx clasp login` as an editor of the script; APPS_SCRIPT_ID is in its project settings.
+  # CLASPRC_JSON is ~/.clasprc.json from `npx @google/clasp login` as an editor of the script; APPS_SCRIPT_ID is in its project settings.
   # The daily trigger keeps running as beheer@, who created it with setUp().
   deploy-mail:
     needs: test
@@ -123,10 +123,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Push to Apps Script
-        run: |
-          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
-          printf '{"scriptId":"%s","rootDir":"dist/mail"}' "$APPS_SCRIPT_ID" > .clasp.json
-          npx clasp push --force
+        run: node scripts/deploy-mail.mjs
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
           APPS_SCRIPT_ID: ${{ vars.APPS_SCRIPT_ID }}
