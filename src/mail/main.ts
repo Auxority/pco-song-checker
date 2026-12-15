@@ -34,7 +34,7 @@ let auth = "";
 // PCO allows 100 requests per 20 seconds; on 429 it says how long to wait.
 function get(path: string): Promise<Doc> {
   auth ||= Utilities.base64Encode(
-    `${setting("PCO_APP_ID")}:${setting("PCO_SECRET")}`,
+    `${setting("PCO_CLIENT_ID")}:${setting("PCO_CLIENT_SECRET")}`,
   );
   for (let attempt = 1; ; attempt++) {
     const r = UrlFetchApp.fetch(`${PCO}${path}`, {
