@@ -1,6 +1,7 @@
 // Apps Script entry: build.mjs bundles this into dist/mail/Code.js.
 import type { Doc } from "../pco.ts";
 import { checkPlannedSong, loadPlans, type SongRef } from "./load.ts";
+import { header, spacingMs } from "./pace.ts";
 import {
   leaderEmail,
   overviewEmail,
@@ -38,19 +39,30 @@ function get(path: string): Promise<Doc> {
   return Promise.resolve(cache.get(path)!);
 }
 
-// PCO allows 100 requests per 20 seconds; on 429 it says how long to wait.
+// Calls keep the spacing PCO's rate limit headers ask for (pace.ts); on 429 PCO says how long to wait.
+let spacing = 0;
+let lastCall = 0;
+
 function fetchPco(path: string): Doc {
   auth ||= Utilities.base64Encode(
     `${setting("PCO_CLIENT_ID")}:${setting("PCO_CLIENT_SECRET")}`,
   );
   for (let attempt = 1; ; attempt++) {
+    const early = lastCall + spacing - Date.now();
+    if (early > 0) {
+      Utilities.sleep(early);
+    }
+    lastCall = Date.now();
     const r = UrlFetchApp.fetch(`${PCO}${path}`, {
       headers: { Authorization: `Basic ${auth}` },
       muteHttpExceptions: true,
     });
+    const headers = r.getHeaders();
+    spacing = spacingMs(headers) || spacing;
     const code = r.getResponseCode();
+    // Rare with spacing: for example another app using the same PCO account.
     if (code === 429 && attempt <= 5) {
-      const wait = Number(r.getHeaders()["Retry-After"] ?? "20");
+      const wait = Number(header(headers, "Retry-After") ?? "20");
       console.log(`PCO rate limit, waiting ${wait}s (${path})`);
       Utilities.sleep(wait * 1000);
       continue;
@@ -89,7 +101,9 @@ async function checkAll(): Promise<PlanCheck[]> {
     const songs = await Promise.all(p.songs.map(check));
     result.push({ ...p, songs, state: readState(p.id) });
   }
-  console.log(`Checked ${result.length} plans, ${checked.size} songs`);
+  console.log(
+    `Checked ${result.length} plans, ${checked.size} songs in ${cache.size} PCO calls, ${spacing} ms apart`,
+  );
   return result;
 }
 
