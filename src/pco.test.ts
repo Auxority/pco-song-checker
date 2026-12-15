@@ -138,3 +138,22 @@ test("a song without tags has no Bundel, Taal or Controle", async () => {
   assert.equal(song.taal, null);
   assert.ok(song.arrangements.every((a) => a.controle === null));
 });
+
+test("loads only the asked arrangement, or none for null", async () => {
+  const docs = fakeApi(),
+    asked: string[] = [];
+  const list = `/songs/${amazingGrace.id}/arrangements?per_page=100`;
+  const listed = [docs[list]!.data].flat();
+  docs[list] = { data: [...listed, { ...listed[0]!, id: "other" }] };
+  const get = async (path: string) => {
+    asked.push(path);
+    assert.ok(docs[path], `unexpected call: ${path}`);
+    return docs[path]!;
+  };
+  const planned = amazingGrace.arrangements[0]!.id;
+  const only = await loadSong(get, async () => null, amazingGrace.id, planned);
+  assert.deepEqual(only, amazingGrace);
+  const none = await loadSong(get, async () => null, amazingGrace.id, null);
+  assert.deepEqual(none.arrangements, []);
+  assert.ok(!asked.some((p) => p.includes("/arrangements/other")));
+});

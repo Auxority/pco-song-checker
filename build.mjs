@@ -1,5 +1,5 @@
-import { build } from "esbuild";
-import { cp, readFile, rm, writeFile } from "node:fs/promises";
+import { build } from "rolldown";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
 const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
@@ -26,12 +26,16 @@ const perBrowser = {
 for (const browser of ["chrome", "firefox"]) {
   const out = `dist/${browser}`;
   await rm(out, { recursive: true, force: true });
-  await build({
-    entryPoints: ["src/content.ts", "src/background.ts"],
-    bundle: true,
-    outdir: out,
-    loader: { ".css": "text" },
-  });
+  // One build per script: IIFE output can't share code between entries.
+  for (const name of ["content", "background"]) {
+    await build({
+      input: `src/${name}.ts`,
+      moduleTypes: { ".css": "text" },
+      // background.ts exports accessToken for its tests only; the browser never reads an export.
+      checks: { missingNameOptionForIifeExport: false },
+      output: { file: `${out}/${name}.js`, format: "iife" },
+    });
+  }
   await writeFile(
     `${out}/manifest.json`,
     JSON.stringify({ ...manifest, ...perBrowser[browser], version }, null, 2),
@@ -42,3 +46,21 @@ for (const browser of ["chrome", "firefox"]) {
     filter: (f) => !f.endsWith(".svg"),
   });
 }
+
+// The mailer for Google Apps Script: one file without modules.
+await rm("dist/mail", { recursive: true, force: true });
+const mail = await build({
+  input: "src/mail/main.ts",
+  write: false,
+  // Apps Script's parser rejects syntax newer than its V8 runtime runs, such as ||=.
+  transform: { target: "es2020" },
+  output: { format: "es" },
+});
+// Apps Script has no modules: main.ts's exports stay behind as plain top-level functions.
+const mailCode = mail.output[0].code.replace(/\nexport \{[^}]*\};\s*$/, "\n");
+if (/^\s*(export|import)\b/m.test(mailCode)) {
+  throw new Error("dist/mail/Code.js still has an import or export");
+}
+await mkdir("dist/mail", { recursive: true });
+await writeFile("dist/mail/Code.js", mailCode);
+await cp("src/mail/appsscript.json", "dist/mail/appsscript.json");

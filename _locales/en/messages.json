@@ -320,5 +320,453 @@
   },
   "ruleControleDoneTitle": {
     "message": "Controle is \"Done\" with open errors"
+  },
+  "mailSender": {
+    "message": "Song check (De Fontein)"
+  },
+  "mailBrand": {
+    "message": "Song check"
+  },
+  "mailLanguage": {
+    "message": "en"
+  },
+  "mailDate": {
+    "message": "$WEEKDAY$ $DAY$ $MONTH$",
+    "placeholders": {
+      "weekday": {
+        "content": "$1"
+      },
+      "day": {
+        "content": "$2"
+      },
+      "month": {
+        "content": "$3"
+      }
+    }
+  },
+  "mailWeekdaysShort": {
+    "message": "Sun,Mon,Tue,Wed,Thu,Fri,Sat"
+  },
+  "mailWeekdaysLong": {
+    "message": "Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday"
+  },
+  "mailMonthsShort": {
+    "message": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec"
+  },
+  "mailDaysOne": {
+    "message": "$COUNT$ day",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailDaysMany": {
+    "message": "$COUNT$ days",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailHi": {
+    "message": "Hi $NAME$,",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailAsk": {
+    "message": "Questions? Ask Levi or Mischa."
+  },
+  "mailOpenPlan": {
+    "message": "Open the plan"
+  },
+  "mailOpenSong": {
+    "message": "Open song"
+  },
+  "mailFixNow": {
+    "message": "Fix it now"
+  },
+  "mailMustLabel": {
+    "message": "MUST"
+  },
+  "mailShouldLabel": {
+    "message": "SHOULD"
+  },
+  "mailTextMust": {
+    "message": "- Must: $RULE$",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailTextShould": {
+    "message": "- Should: $RULE$",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailAnd": {
+    "message": "and"
+  },
+  "mailNoSongsSubject": {
+    "message": "$DATE$: no songs planned yet",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailNoSongsPreheader": {
+    "message": "$SERVICE$ is in $DAYS$",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "days": {
+        "content": "$2"
+      }
+    }
+  },
+  "mailNoSongsBody": {
+    "message": "$SERVICE$ on $DATE$ has no songs yet. Plan them this week so there's time to fix anything before the service.",
+    "placeholders": {
+      "service": {
+        "content": "$1"
+      },
+      "date": {
+        "content": "$2"
+      }
+    }
+  },
+  "mailFirstSubjectOne": {
+    "message": "$DATE$: $COUNT$ song needs work",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "date": {
+        "content": "$2"
+      }
+    }
+  },
+  "mailFirstSubjectMany": {
+    "message": "$DATE$: $COUNT$ songs need work",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "date": {
+        "content": "$2"
+      }
+    }
+  },
+  "mailFirstIntroOne": {
+    "message": "$COUNT$ song needs work before it goes on the screen.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailFirstIntroMany": {
+    "message": "$COUNT$ songs need work before they go on the screen.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailReminderSubjectOne": {
+    "message": "$WEEKDAY$: $SONG$ still needs work",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "weekday": {
+        "content": "$2"
+      },
+      "song": {
+        "content": "$3"
+      }
+    }
+  },
+  "mailReminderSubjectMany": {
+    "message": "$WEEKDAY$: $COUNT$ songs still need work",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "weekday": {
+        "content": "$2"
+      }
+    }
+  },
+  "mailReminderHeading": {
+    "message": "$WEEKDAY$ is in $DAYS$",
+    "placeholders": {
+      "weekday": {
+        "content": "$1"
+      },
+      "days": {
+        "content": "$2"
+      }
+    }
+  },
+  "mailReminderIntroOne": {
+    "message": "One song still needs work before it can go on the screen.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailReminderIntroMany": {
+    "message": "$COUNT$ songs still need work before they can go on the screen.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailFixed": {
+    "message": "$SONG$ is fixed. Thanks!",
+    "placeholders": {
+      "song": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailLastEmail": {
+    "message": "This is the last email for this service. Can't fix it in time? Ask Levi or Mischa."
+  },
+  "mailLegend": {
+    "message": "Must = fix before the service. Should = fix when you can."
+  },
+  "mailReminderNote": {
+    "message": "Still open on $DATE$? You get one reminder.",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailPreheader": {
+    "message": "$SONGS$ · $DAYS$ to go",
+    "placeholders": {
+      "songs": {
+        "content": "$1"
+      },
+      "days": {
+        "content": "$2"
+      }
+    }
+  },
+  "mailReadyOfOne": {
+    "message": "$READY$ of $COUNT$ song ready",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "ready": {
+        "content": "$2"
+      }
+    }
+  },
+  "mailReadyOfMany": {
+    "message": "$READY$ of $COUNT$ songs ready",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "ready": {
+        "content": "$2"
+      }
+    }
+  },
+  "mailTextIntroOne": {
+    "message": "$COUNT$ song needs work before $SERVICE$ on $DATE$.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "service": {
+        "content": "$2"
+      },
+      "date": {
+        "content": "$3"
+      }
+    }
+  },
+  "mailTextIntroMany": {
+    "message": "$COUNT$ songs need work before $SERVICE$ on $DATE$.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "service": {
+        "content": "$2"
+      },
+      "date": {
+        "content": "$3"
+      }
+    }
+  },
+  "mailNoLeader": {
+    "message": "No worship leader"
+  },
+  "mailGotReminder": {
+    "message": "$NAME$ got a reminder on $DATE$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "date": {
+        "content": "$2"
+      }
+    }
+  },
+  "mailWasEmailed": {
+    "message": "$NAME$ was emailed on $DATE$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "date": {
+        "content": "$2"
+      }
+    }
+  },
+  "mailEmailIfEmpty": {
+    "message": "$NAME$ gets an email on $DATE$ if it's still empty",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "date": {
+        "content": "$2"
+      }
+    }
+  },
+  "mailNoSongs": {
+    "message": "No songs"
+  },
+  "mailToFix": {
+    "message": "$COUNT$ to fix",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailReady": {
+    "message": "Ready"
+  },
+  "mailReadyList": {
+    "message": "$COUNT$ ready:",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailInDays": {
+    "message": "in $DAYS$",
+    "placeholders": {
+      "days": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailOverviewSubjectOne": {
+    "message": "$COUNT$ song to fix in the next 2 weeks",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailOverviewSubjectMany": {
+    "message": "$COUNT$ songs to fix in the next 2 weeks",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailOverviewSubjectNone": {
+    "message": "All songs ready for the next 2 weeks"
+  },
+  "mailSongsOne": {
+    "message": "$COUNT$ song",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailSongsMany": {
+    "message": "$COUNT$ songs",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailPreReady": {
+    "message": "ready"
+  },
+  "mailPreNoSongs": {
+    "message": "no songs yet"
+  },
+  "mailSummaryOne": {
+    "message": "song to fix before it goes on the screen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailSummaryMany": {
+    "message": "songs to fix before they go on the screen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "mailNoServices": {
+    "message": "No services in the next 2 weeks."
+  },
+  "mailOverviewFooter": {
+    "message": "Red = must fix, yellow = should fix. Tap a song to open it in Planning Center. You get this every Monday."
+  },
+  "mailTextSong": {
+    "message": "$SONG$: $MUST$ must, $SHOULD$ should",
+    "placeholders": {
+      "song": {
+        "content": "$1"
+      },
+      "must": {
+        "content": "$2"
+      },
+      "should": {
+        "content": "$3"
+      }
+    }
+  },
+  "mailTextNoSongs": {
+    "message": "No songs yet"
+  },
+  "mailFailedSubject": {
+    "message": "Song check failed"
+  },
+  "mailNoArrangement": {
+    "message": "No arrangement chosen"
   }
 }
