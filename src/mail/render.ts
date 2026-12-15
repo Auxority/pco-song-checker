@@ -259,10 +259,10 @@ function serviceCard(plan: PlanCheck): string {
   const open = plan.songs.filter(isOpen);
   const clean = plan.songs.filter((s) => !isOpen(s));
   const status = !plan.songs.length
-    ? `<span style="font-size:12px;font-weight:700;color:#4a5045;background:#eceee7;padding:4px 9px;border-radius:999px">${esc(t("mailNoSongs"))}</span>`
+    ? `<span style="font-size:12px;font-weight:700;color:#4a5045;background:#eceee7;padding:4px 9px;border-radius:999px;white-space:nowrap">${esc(t("mailNoSongs"))}</span>`
     : open.length
-      ? `<span style="font-size:12px;font-weight:700;color:${C.must};background:#fbe4e2;padding:4px 9px;border-radius:999px">${esc(t("mailToFix", open.length))}</span>`
-      : `<span style="font-size:12px;font-weight:700;color:${C.green};background:#e5eedb;padding:4px 9px;border-radius:999px">${esc(t("mailReady"))}</span>`;
+      ? `<span style="font-size:12px;font-weight:700;color:${C.must};background:#fbe4e2;padding:4px 9px;border-radius:999px;white-space:nowrap">${esc(t("mailToFix", open.length))}</span>`
+      : `<span style="font-size:12px;font-weight:700;color:${C.green};background:#e5eedb;padding:4px 9px;border-radius:999px;white-space:nowrap">${esc(t("mailReady"))}</span>`;
   const leader = plan.leaders.map((l) => esc(firstName(l.name))).join(", ");
   const rows = open
     .map(
