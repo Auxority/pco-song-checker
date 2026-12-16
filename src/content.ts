@@ -2,6 +2,7 @@ import css from "./panel.css";
 import type { Reply, Request } from "./background.ts";
 import { clearMarks, replaceText, selectMark, showMarks } from "./marks.ts";
 import { pageFromUrl } from "./page.ts";
+import { changeRules } from "./rules/changes.ts";
 import { checkSong, summarize } from "./rules/check.ts";
 import { fixes } from "./rules/fixes.ts";
 import { defaults } from "./rules/settings.ts";
@@ -80,7 +81,8 @@ function setButton(status: Status | null, label: string) {
 // Which mark of each rule a click in the menu selected last, so the next click moves on to the next one.
 const picked = new Map<string, number>();
 
-function findingRow(f: Finding) {
+// arrangementId: the arrangement the finding belongs to, or null for a finding on the song.
+function findingRow(f: Finding, arrangementId: string | null) {
   const count =
     f.details && f.details.length > 1 ? ` (${f.details.length})` : "";
   const more = el("div", { className: "more" }, msg(f.rule));
@@ -95,20 +97,24 @@ function findingRow(f: Finding) {
     statusDot(f.status),
     el("span", { className: "title" }, msg(`${f.rule}Title`) + count),
   );
-  const fix = fixOf(f);
-  if (fix) {
-    summary.append(
-      el("button", {
-        type: "button",
-        className: "fix",
-        textContent: msg("fix"),
-        onclick: (e) => {
-          e.preventDefault(); // not the summary's own click: that opens the row and selects a mark
-          e.stopPropagation();
-          fix();
-        },
-      }),
-    );
+  const typing = fixOf(f);
+  const api = typing ? undefined : apiFixOf(f, arrangementId);
+  if (typing || api) {
+    const fixButton: HTMLButtonElement = el("button", {
+      type: "button",
+      className: "fix",
+      textContent: msg("fix"),
+      onclick: (e) => {
+        e.preventDefault(); // not the summary's own click: that opens the row and selects a mark
+        e.stopPropagation();
+        if (typing) {
+          typing();
+        } else {
+          void api!(fixButton);
+        }
+      },
+    });
+    summary.append(fixButton);
   }
   const marks = editor() ? (f.marks ?? []) : [];
   if (marks.length) {
@@ -162,6 +168,37 @@ function fixOf(f: Finding) {
       replaceText(fix(text.value, fresh, defaults));
     }
     render();
+  };
+}
+
+// Fixes through the PCO API, for what the editor can't reach or outside the editor. Only for people who may
+// edit songs. In the editor the lyrics fixes stay typing fixes, so Ctrl+Z still undoes them.
+function apiFixOf(f: Finding, arrangementId: string | null) {
+  const songId = page?.songId;
+  if (
+    !songId ||
+    state.kind !== "loaded" ||
+    !state.canEdit ||
+    f.status === "pass" ||
+    !changeRules.has(f.rule) ||
+    (editor() && fixes[f.rule])
+  ) {
+    return undefined;
+  }
+  return async (button: HTMLButtonElement) => {
+    button.disabled = true;
+    button.textContent = msg("fixing");
+    const res = await ask({ type: "fix", songId, arrangementId, rule: f.rule });
+    if (res.kind === "failed") {
+      button.disabled = false;
+      button.textContent = msg("fix");
+      button.title = msg("fixFailed", [res.error]);
+      return;
+    }
+    if (songId === page?.songId) {
+      state = res;
+      render();
+    }
   };
 }
 
@@ -259,10 +296,19 @@ function showReport(saved: Song) {
     clearMarks();
   }
   const shown = [
-    ...(text ? [{ title: msg("checkInLyrics"), findings: marked }] : []),
-    { title: msg("checkSong"), findings: song },
+    ...(text
+      ? [
+          {
+            title: msg("checkInLyrics"),
+            id: page?.arrangementId ?? null,
+            findings: marked,
+          },
+        ]
+      : []),
+    { title: msg("checkSong"), id: null, findings: song },
     ...arrangements.map((a) => ({
       title: a.name,
+      id: a.id,
       findings: text ? a.findings.filter((f) => !inLyrics(f)) : a.findings,
     })),
   ];
@@ -279,7 +325,9 @@ function showReport(saved: Song) {
   menu.replaceChildren(
     ...shown.flatMap((g) => [
       el("h3", { textContent: g.title }),
-      ...g.findings.filter((f) => f.status !== "pass").map(findingRow),
+      ...g.findings
+        .filter((f) => f.status !== "pass")
+        .map((f) => findingRow(f, g.id)),
       ...(g.findings.some((f) => f.status === "pass")
         ? [
             el("p", {

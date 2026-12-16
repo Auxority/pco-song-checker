@@ -72,6 +72,17 @@
   "fix": {
     "message": "Fix"
   },
+  "fixing": {
+    "message": "Fixing…"
+  },
+  "fixFailed": {
+    "message": "Couldn't fix it: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "checkSongSelect": {
     "message": "Open on SongSelect"
   },
