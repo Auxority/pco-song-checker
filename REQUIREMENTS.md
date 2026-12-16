@@ -57,7 +57,7 @@ The lyrics are not empty. _(must)_
   1. Translate Dutch headers to English (Couplet → VERSE, Refrein → CHORUS, …).
   2. Make headers uppercase.
   3. Number repeated headers (VERSE 1, VERSE 2, …).
-  4. Drop the number when a section occurs once (VERSE 1 → VERSE). The panel then points to the sequence item that has to change. Outside the editor the fix renames that sequence item too, when the rename is clear (a header split into VERSE 1 and VERSE 2 isn't).
+  4. Drop the number when a section occurs once (VERSE 1 → VERSE). The panel then points to the sequence item that has to change. The fix renames that sequence item too, in the editor as well, when the rename is clear (a header split into VERSE 1 and VERSE 2 isn't).
 - Two sections with identical lyrics under different headers are highlighted, not merged.
 - The lyrics start right under their header, with no blank line between. _(must, fix)_ A blank line there becomes an empty slide in ProPresenter.
 - A header with a blank line and no lyrics under it (an intro, instrumental or outro) is an intentional empty slide. That is never "fixed".
