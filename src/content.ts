@@ -82,6 +82,13 @@ function setButton(status: Status | null, label: string) {
 // PCS keeps showing the values it loaded, so after an API fix the panel says a refresh shows the change.
 // Cleared when the page changes, since that loads PCS's fresh values.
 let savedFix = false;
+// The API fixes clicked and not answered yet. The menu is rebuilt when an earlier fix answers, so a button
+// clicked meanwhile keeps showing "Fixing…" from here rather than from the old button element.
+const fixing = new Set<string>();
+// Fixes PCO refused, with the reason, so the rebuilt button still says so.
+const notFixed = new Map<string, string>();
+const fixKey = (rule: string, arrangementId: string | null) =>
+  `${rule}|${arrangementId ?? ""}`;
 // A sequence rename after a header fix in the editor that PCO refused; the sequence then needs a person.
 let sequenceError: string | null = null;
 
@@ -107,10 +114,16 @@ function findingRow(f: Finding, arrangementId: string | null) {
   const typing = fixOf(f);
   const api = typing ? undefined : apiFixOf(f, arrangementId);
   if (typing || api) {
+    const key = fixKey(f.rule, arrangementId);
+    const inProgress = fixing.has(key);
+    const refused = notFixed.get(key);
+    const label = inProgress ? "fixing" : refused ? "fixNotDone" : "fix";
     const fixButton: HTMLButtonElement = el("button", {
       type: "button",
       className: "fix",
-      textContent: msg("fix"),
+      textContent: msg(label),
+      title: refused ? msg("fixFailed", [refused]) : "",
+      disabled: inProgress,
       onclick: (e) => {
         e.preventDefault(); // not the summary's own click: that opens the row and selects a mark
         e.stopPropagation();
@@ -222,22 +235,27 @@ function apiFixOf(f: Finding, arrangementId: string | null) {
   if (!songId || !fixable || (editor() && fixes[f.rule])) {
     return undefined;
   }
+  // The click only changes its own button: rebuilding the menu now would fold up the rows the user opened.
   return async (button: HTMLButtonElement) => {
+    const key = fixKey(f.rule, arrangementId);
+    fixing.add(key);
+    notFixed.delete(key);
     button.disabled = true;
     button.textContent = msg("fixing");
+    button.title = "";
     const res = await ask({ type: "fix", songId, arrangementId, rule: f.rule });
-    if (res.kind === "failed") {
-      // Visible on the button itself; the reason is in its tooltip, so a retry is one click away.
-      button.disabled = false;
-      button.textContent = msg("fixNotDone");
-      button.title = msg("fixFailed", [res.error]);
+    fixing.delete(key);
+    if (songId !== page?.songId) {
       return;
     }
-    if (songId === page?.songId) {
+    if (res.kind === "failed") {
+      // Visible on the button itself; the reason is in its tooltip, so a retry is one click away.
+      notFixed.set(key, res.error);
+    } else {
       savedFix = res.kind === "loaded" && res.saved;
       state = res;
-      render();
     }
+    render();
   };
 }
 
@@ -512,6 +530,8 @@ function update() {
   picked.clear();
   savedFix = false;
   sequenceError = null;
+  fixing.clear();
+  notFixed.clear();
   if (!page) {
     state = { kind: "loading" };
     clearMarks();
