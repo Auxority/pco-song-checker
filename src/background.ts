@@ -163,19 +163,37 @@ async function forgetTokens(): Promise<void> {
   console.info("signed out by the user");
 }
 
+// PCO allows 100 calls per 20 seconds, and a fix loads the song twice, so quick clicks can hit the limit.
+// PCO says how long to wait; a retry is safe for writes too, since they set values rather than add them.
+async function fetchPatiently(
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    const r = await fetch(`${PCO}/services/v2${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${await accessToken()}`,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    if (r.status !== 429 || attempt > 5) {
+      return r;
+    }
+    const wait = Number(r.headers.get("Retry-After") ?? "20");
+    console.info(`PCO rate limit, waiting ${wait}s (${method} ${path})`);
+    await new Promise((done) => setTimeout(done, wait * 1000));
+  }
+}
+
 async function call(
   method: string,
   path: string,
   body?: unknown,
 ): Promise<Response> {
-  const r = await fetch(`${PCO}/services/v2${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${await accessToken()}`,
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  const r = await fetchPatiently(method, path, body);
   if (r.status === 401) {
     return signOut("API refused the access token; signing out");
   }

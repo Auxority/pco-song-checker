@@ -17,6 +17,8 @@ const used = new Set<string>();
 const API = "https://api.planningcenteronline.com/services/v2";
 let docs: Record<string, Doc> = {};
 let writes: { method: string; path: string; body: unknown }[] = [];
+// How many API calls PCO answers with 429 before it lets them through again.
+let rateLimited = 0;
 // A PATCH changes what the next GET returns, as in PCO.
 function savePatch(path: string, attributes: Record<string, unknown>) {
   const [, songs, songId, arrangements, arrangementId] = path.split("/");
@@ -75,6 +77,13 @@ Object.assign(globalThis, {
     init: { method?: string; body: URLSearchParams | string },
   ) => {
     if (url.startsWith(API)) {
+      if (rateLimited > 0) {
+        rateLimited--;
+        return new Response("", {
+          status: 429,
+          headers: { "Retry-After": "0" },
+        });
+      }
       const path = url.slice(API.length);
       const method = init?.method ?? "GET";
       if (method !== "GET") {
@@ -129,6 +138,7 @@ beforeEach(() => {
   used.clear();
   docs = fakeApi();
   writes = [];
+  rateLimited = 0;
 });
 
 const songPath = `/songs/${amazingGrace.id}`;
@@ -358,4 +368,12 @@ test("two fixes clicked at once both stay", async () => {
     listedArrangement().attributes.chord_chart,
     "VERSE\nHeer\nU bent 'goed'",
   );
+});
+
+test("a rate limit answer waits and tries again", async () => {
+  songDoc().attributes.copyright = " © 2010 Thankyou Music";
+  rateLimited = 3;
+  const reply = await fix("ruleCopyrightClean");
+  assert.equal(reply.kind, "loaded");
+  assert.equal(writes.length, 1);
 });
