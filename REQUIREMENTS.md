@@ -14,6 +14,7 @@ Mainly worship leaders and song admins. Admins know most rules but forget the sm
 - Reads songs and arrangements through the PCO API, signing in with OAuth (PKCE, its own "Public" app).
 - Shows a panel on the song page and the arrangement page that lists every rule as passed, warning (orange, _should_) or error (red, _must_).
 - Highlights problems inline in the lyrics & chords editor, with a fix button where a fix is safe. The editor saves by itself after typing, so a fix is saved right away too. Fixes work like typing, so Ctrl+Z undoes them.
+- Outside the editor, and for what the editor can't reach (copyright, arrangement name, Controle), the panel's fix buttons save through the PCO API. Only people whose song permission is Editor or Administrator see them. Each click fixes one thing: it reads the song from PCO again first, so it never undoes a newer edit. There is no undo. PCS keeps showing the values it loaded, so the panel then says that a refresh shows the change.
 - Never blocks saving. Admins catch what slips through with the Controle tag.
 - English only, with all texts in `_locales/en/messages.json` so other languages can be added later.
 - The rules live in one plain TypeScript module (song data in, findings out), so a later Google Apps Script can reuse them.
@@ -30,8 +31,8 @@ Mainly worship leaders and song admins. Admins know most rules but forget the sm
 ## Arrangement rules
 
 - The arrangement has a name, and it isn't "Default". _(must)_
-- For Opwekking, Opwekking Kids, Opwekking Tieners, Sela, Elly & Rikkert and Johannes de Heer, the arrangement has exactly the Bundel's name. _(should)_
-- Controle isn't "Done" while errors are still open. _(must)_
+- For Opwekking, Opwekking Kids, Opwekking Tieners, Sela, Elly & Rikkert and Johannes de Heer, one of the song's arrangements has exactly the Bundel's name. _(should)_ The fix renames the arrangement only when the song has just one; with several, only a person knows which one is the Bundel's.
+- Controle isn't "Done" while errors are still open. _(must)_ The fix sets it back to "To Do".
 - There is at least one key. _(must)_ One key is called "Origineel", and it matches the "Original Key" set in the lyrics & chords editor. _(should)_
 - BPM is filled in and above 0, and the time signature is filled in. _(must)_
 - There is a YouTube link or an mp3. Spotify doesn't count, because Music Stand can't play it. _(must)_
@@ -56,7 +57,7 @@ The lyrics are not empty. _(must)_
   1. Translate Dutch headers to English (Couplet → VERSE, Refrein → CHORUS, …).
   2. Make headers uppercase.
   3. Number repeated headers (VERSE 1, VERSE 2, …).
-  4. Drop the number when a section occurs once (VERSE 1 → VERSE). The panel then points to the sequence item that has to change.
+  4. Drop the number when a section occurs once (VERSE 1 → VERSE). The panel then points to the sequence item that has to change. The fix renames that sequence item too, in the editor as well, when the rename is clear (a header split into VERSE 1 and VERSE 2 isn't).
 - Two sections with identical lyrics under different headers are highlighted, not merged.
 - The lyrics start right under their header, with no blank line between. _(must, fix)_ A blank line there becomes an empty slide in ProPresenter.
 - A header with a blank line and no lyrics under it (an intro, instrumental or outro) is an intentional empty slide. That is never "fixed".

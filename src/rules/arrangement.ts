@@ -1,15 +1,10 @@
-import type { Settings } from "./settings.ts";
-import { inList, taalOf } from "./song.ts";
+import { taalOf } from "./song.ts";
 
 // Chrome read a repetitive Dutch song as Japanese, so only a reliable, clear result for the other language counts.
 const minLanguagePercentage = 70;
 import type { Arrangement, Finding, Song } from "./types.ts";
 
-export function arrangementRules(
-  a: Arrangement,
-  song: Song,
-  settings: Settings,
-): Finding[] {
+export function arrangementRules(a: Arrangement, song: Song): Finding[] {
   const name = a.name.trim();
   const origineel = a.keys.find(
     (k) => k.name?.trim().toLowerCase() === "origineel",
@@ -20,12 +15,6 @@ export function arrangementRules(
       status: name && name.toLowerCase() !== "default" ? "pass" : "error",
     },
   ];
-  if (inList(song.bundel, settings.arrangementNameBundels)) {
-    findings.push({
-      rule: "ruleArrangementBundelName",
-      status: name === song.bundel ? "pass" : "warning",
-    });
-  }
   const origineelMatches =
     origineel &&
     origineel.startingKey + (origineel.startingMinor ? "m" : "") ===

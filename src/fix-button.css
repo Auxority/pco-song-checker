@@ -8,6 +8,12 @@
   cursor: pointer;
 }
 
-.fix:hover {
+.fix:hover:not(:disabled) {
   background: #e8f0fb;
+}
+
+/* Busy while its fix is saved: it looks inactive, so nobody clicks it again. */
+.fix:disabled {
+  opacity: 0.55;
+  cursor: progress;
 }

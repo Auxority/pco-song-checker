@@ -1,3 +1,4 @@
+import { defaults, type Settings } from "./settings.ts";
 import type { Finding, Song } from "./types.ts";
 
 const exemptBundels = ["Eigen", "Publiek domein"];
@@ -16,7 +17,10 @@ export const inList = (bundel: string | null, list: string[]) =>
 export const taalOf = (song: Song) =>
   talen.get(song.taal?.toLowerCase() ?? "") ?? null;
 
-export function songRules(song: Song): Finding[] {
+export function songRules(
+  song: Song,
+  settings: Settings = defaults,
+): Finding[] {
   const findings: Finding[] = [];
   if (inList(song.bundel, exemptBundels)) {
     findings.push({
@@ -48,6 +52,13 @@ export function songRules(song: Song): Finding[] {
     findings.push({
       rule: "ruleCopyrightSplit",
       status: /\bwords:/i.test(c) && /\bmusic:/i.test(c) ? "warning" : "pass",
+    });
+  }
+  // With several arrangements only one is the Bundel's own, so one of them having the name is enough.
+  if (inList(song.bundel, settings.arrangementNameBundels)) {
+    findings.push({
+      rule: "ruleArrangementBundelName",
+      status: song.arrangementNames.includes(song.bundel!) ? "pass" : "warning",
     });
   }
   if (inList(song.bundel, opwekkingBundels)) {

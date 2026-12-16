@@ -1,9 +1,10 @@
+import fixCss from "./fix-button.css";
 import css from "./panel.css";
 import type { Reply, Request } from "./background.ts";
 import { clearMarks, replaceText, selectMark, showMarks } from "./marks.ts";
 import { pageFromUrl } from "./page.ts";
 import { checkSong, summarize } from "./rules/check.ts";
-import { fixes } from "./rules/fixes.ts";
+import { fixes, fixHeaders } from "./rules/fixes.ts";
 import { defaults } from "./rules/settings.ts";
 import type { Finding, Song, Status } from "./rules/types.ts";
 import { dot } from "./status.ts";
@@ -53,7 +54,8 @@ button.setAttribute("aria-haspopup", "true");
 button.setAttribute("aria-expanded", "false");
 host.append(button);
 const menu = el("div", { className: "menu", hidden: true });
-root.append(el("style", { textContent: css }), el("slot"), menu);
+// The Fix button looks the same in the menu as in the hover card; the panel's own rules come after, for its place in a row.
+root.append(el("style", { textContent: fixCss + css }), el("slot"), menu);
 
 // A sign-in answer is never stored here; render shows it as loading, since a load follows it at once.
 let state: Reply | { kind: "loading" } = { kind: "loading" };
@@ -77,10 +79,24 @@ function setButton(status: Status | null, label: string) {
   button.replaceChildren(...(status ? [statusDot(status)] : []), label, caret);
 }
 
+// PCS keeps showing the values it loaded, so after an API fix the panel says a refresh shows the change.
+// Cleared when the page changes, since that loads PCS's fresh values.
+let savedFix = false;
+// The API fixes clicked and not answered yet. The menu is rebuilt when an earlier fix answers, so a button
+// clicked meanwhile keeps showing "Fixing…" from here rather than from the old button element.
+const fixing = new Set<string>();
+// Fixes PCO refused, with the reason, so the rebuilt button still says so.
+const notFixed = new Map<string, string>();
+const fixKey = (rule: string, arrangementId: string | null) =>
+  `${rule}|${arrangementId ?? ""}`;
+// A sequence rename after a header fix in the editor that PCO refused; the sequence then needs a person.
+let sequenceError: string | null = null;
+
 // Which mark of each rule a click in the menu selected last, so the next click moves on to the next one.
 const picked = new Map<string, number>();
 
-function findingRow(f: Finding) {
+// arrangementId: the arrangement the finding belongs to, or null for a finding on the song.
+function findingRow(f: Finding, arrangementId: string | null) {
   const count =
     f.details && f.details.length > 1 ? ` (${f.details.length})` : "";
   const more = el("div", { className: "more" }, msg(f.rule));
@@ -95,20 +111,30 @@ function findingRow(f: Finding) {
     statusDot(f.status),
     el("span", { className: "title" }, msg(`${f.rule}Title`) + count),
   );
-  const fix = fixOf(f);
-  if (fix) {
-    summary.append(
-      el("button", {
-        type: "button",
-        className: "fix",
-        textContent: msg("fix"),
-        onclick: (e) => {
-          e.preventDefault(); // not the summary's own click: that opens the row and selects a mark
-          e.stopPropagation();
-          fix();
-        },
-      }),
-    );
+  const typing = fixOf(f);
+  const api = typing ? undefined : apiFixOf(f, arrangementId);
+  if (typing || api) {
+    const key = fixKey(f.rule, arrangementId);
+    const inProgress = fixing.has(key);
+    const refused = notFixed.get(key);
+    const label = inProgress ? "fixing" : refused ? "fixNotDone" : "fix";
+    const fixButton: HTMLButtonElement = el("button", {
+      type: "button",
+      className: "fix",
+      textContent: msg(label),
+      title: refused ? msg("fixFailed", [refused]) : "",
+      disabled: inProgress,
+      onclick: (e) => {
+        e.preventDefault(); // not the summary's own click: that opens the row and selects a mark
+        e.stopPropagation();
+        if (typing) {
+          typing();
+        } else {
+          void api!(fixButton);
+        }
+      },
+    });
+    summary.append(fixButton);
   }
   const marks = editor() ? (f.marks ?? []) : [];
   if (marks.length) {
@@ -159,7 +185,75 @@ function fixOf(f: Finding) {
       page?.arrangementId,
     ).arrangements[0]?.findings.find((x) => x.rule === f.rule);
     if (text && fresh && fresh.status !== "pass") {
-      replaceText(fix(text.value, fresh, defaults));
+      const oldChart = text.value;
+      replaceText(fix(oldChart, fresh, defaults));
+      renameSequenceAfter(f.rule, oldChart);
+    }
+    render();
+  };
+}
+
+// The sequence lives outside the editor, so a header fix renames it through the API. Not awaited: typing and
+// PCS's own save never wait for it.
+function renameSequenceAfter(rule: string, oldChart: string) {
+  const songId = page?.songId;
+  const arrangementId = page?.arrangementId;
+  if (
+    fixes[rule] !== fixHeaders ||
+    !songId ||
+    !arrangementId ||
+    state.kind !== "loaded" ||
+    !state.canEdit
+  ) {
+    return;
+  }
+  void ask({ type: "renameSequence", songId, arrangementId, oldChart }).then(
+    (res) => {
+      if (songId !== page?.songId) {
+        return;
+      }
+      if (res.kind === "failed") {
+        sequenceError = msg("sequenceRenameFailed", [res.error]);
+      } else if (res.kind === "loaded") {
+        state = res;
+      }
+      render();
+    },
+  );
+}
+
+// Fixes through the PCO API, for what the editor can't reach or outside the editor. The background says
+// which findings have one (none without edit rights). In the editor the lyrics fixes stay typing fixes, so
+// Ctrl+Z still undoes them.
+function apiFixOf(f: Finding, arrangementId: string | null) {
+  const songId = page?.songId;
+  const fixable =
+    state.kind === "loaded" &&
+    state.fixable.some(
+      (x) => x.rule === f.rule && x.arrangementId === arrangementId,
+    );
+  if (!songId || !fixable || (editor() && fixes[f.rule])) {
+    return undefined;
+  }
+  // The click only changes its own button: rebuilding the menu now would fold up the rows the user opened.
+  return async (button: HTMLButtonElement) => {
+    const key = fixKey(f.rule, arrangementId);
+    fixing.add(key);
+    notFixed.delete(key);
+    button.disabled = true;
+    button.textContent = msg("fixing");
+    button.title = "";
+    const res = await ask({ type: "fix", songId, arrangementId, rule: f.rule });
+    fixing.delete(key);
+    if (songId !== page?.songId) {
+      return;
+    }
+    if (res.kind === "failed") {
+      // Visible on the button itself; the reason is in its tooltip, so a retry is one click away.
+      notFixed.set(key, res.error);
+    } else {
+      savedFix = res.kind === "loaded" && res.saved;
+      state = res;
     }
     render();
   };
@@ -259,10 +353,19 @@ function showReport(saved: Song) {
     clearMarks();
   }
   const shown = [
-    ...(text ? [{ title: msg("checkInLyrics"), findings: marked }] : []),
-    { title: msg("checkSong"), findings: song },
+    ...(text
+      ? [
+          {
+            title: msg("checkInLyrics"),
+            id: page?.arrangementId ?? null,
+            findings: marked,
+          },
+        ]
+      : []),
+    { title: msg("checkSong"), id: null, findings: song },
     ...arrangements.map((a) => ({
       title: a.name,
+      id: a.id,
       findings: text ? a.findings.filter((f) => !inLyrics(f)) : a.findings,
     })),
   ];
@@ -276,10 +379,22 @@ function showReport(saved: Song) {
     errors ? "error" : warnings ? "warning" : "pass",
     label || msg("checkAllGood"),
   );
+  // The editor shows none of what an API fix changes, so the note only belongs on the song and arrangement pages.
+  const note = [
+    ...(savedFix && !text
+      ? [el("p", { className: "saved", textContent: msg("fixSavedRefresh") })]
+      : []),
+    ...(sequenceError
+      ? [el("p", { className: "error", textContent: sequenceError })]
+      : []),
+  ];
   menu.replaceChildren(
+    ...note,
     ...shown.flatMap((g) => [
       el("h3", { textContent: g.title }),
-      ...g.findings.filter((f) => f.status !== "pass").map(findingRow),
+      ...g.findings
+        .filter((f) => f.status !== "pass")
+        .map((f) => findingRow(f, g.id)),
       ...(g.findings.some((f) => f.status === "pass")
         ? [
             el("p", {
@@ -413,6 +528,10 @@ function update() {
   const leftEditor = page?.editor;
   page = pageFromUrl(location.href);
   picked.clear();
+  savedFix = false;
+  sequenceError = null;
+  fixing.clear();
+  notFixed.clear();
   if (!page) {
     state = { kind: "loading" };
     clearMarks();

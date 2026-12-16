@@ -72,6 +72,31 @@
   "fix": {
     "message": "Fix"
   },
+  "fixing": {
+    "message": "Fixing…"
+  },
+  "fixSavedRefresh": {
+    "message": "Saved. Refresh to see it in Planning Center."
+  },
+  "sequenceRenameFailed": {
+    "message": "Couldn't rename the sequence to match the headers: $ERROR$. Change it by hand.",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
+  "fixNotDone": {
+    "message": "Not fixed, try again"
+  },
+  "fixFailed": {
+    "message": "Couldn't fix it: $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "checkSongSelect": {
     "message": "Open on SongSelect"
   },
@@ -130,10 +155,10 @@
     "message": "Arrangement name missing or \"Default\""
   },
   "ruleArrangementBundelName": {
-    "message": "The arrangement has exactly the name of the song's Bundel."
+    "message": "One of the song's arrangements has exactly the name of the song's Bundel."
   },
   "ruleArrangementBundelNameTitle": {
-    "message": "Arrangement name isn't the Bundel"
+    "message": "No arrangement named after the Bundel"
   },
   "ruleArrangementLanguage": {
     "message": "The lyrics are in the song's Taal. An arrangement sung in another language belongs under the song in that language."

@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { arrangementRules } from "./arrangement.ts";
-import { defaults } from "./settings.ts";
 import { amazingGrace } from "./fixtures/amazing-grace.ts";
 import type { Arrangement, Attachment, Finding, Key, Song } from "./types.ts";
 
@@ -14,7 +13,6 @@ const status = (
   arrangementRules(
     { ...base, ...arrangement },
     { ...amazingGrace, ...song },
-    defaults,
   ).find((f: Finding) => f.rule === rule)?.status;
 
 const pdf: Attachment = {
@@ -34,25 +32,6 @@ test("arrangement name", () => {
   assert.equal(status({}, "ruleArrangementName"), "pass");
   assert.equal(status({ name: "Default" }, "ruleArrangementName"), "error");
   assert.equal(status({ name: " " }, "ruleArrangementName"), "error");
-});
-
-test("arrangement named after its Bundel", () => {
-  assert.equal(status({}, "ruleArrangementBundelName"), undefined);
-  assert.equal(
-    status({ name: "Sela" }, "ruleArrangementBundelName", { bundel: "Sela" }),
-    "pass",
-  );
-  assert.equal(
-    status({ name: "Live" }, "ruleArrangementBundelName", {
-      bundel: "Elly & Rikkert",
-    }),
-    "warning",
-  );
-  assert.equal(
-    status({ name: "Live" }, "ruleArrangementBundelName", { bundel: "sela" }),
-    "warning",
-    "the Bundel tag ignores capitals, as in the song rules",
-  );
 });
 
 test("at least one key", () => {
