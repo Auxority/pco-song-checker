@@ -39,6 +39,8 @@ export type Song = {
   copyright: string | null;
   bundel: string | null;
   taal: string | null;
+  // Every arrangement of the song, also when only some are loaded in arrangements.
+  arrangementNames: string[];
   arrangements: Arrangement[];
 };
 

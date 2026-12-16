@@ -130,10 +130,10 @@
     "message": "Arrangement name missing or \"Default\""
   },
   "ruleArrangementBundelName": {
-    "message": "The arrangement has exactly the name of the song's Bundel."
+    "message": "One of the song's arrangements has exactly the name of the song's Bundel."
   },
   "ruleArrangementBundelNameTitle": {
-    "message": "Arrangement name isn't the Bundel"
+    "message": "No arrangement named after the Bundel"
   },
   "ruleArrangementLanguage": {
     "message": "The lyrics are in the song's Taal. An arrangement sung in another language belongs under the song in that language."

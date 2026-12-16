@@ -130,6 +130,7 @@ export async function loadSong(
     list<NameAttributes>(tagGroups).map((g) => [g.id, g.attributes.name]),
   );
   const groups = tagsByGroup(tags, groupNames);
+  const allArrangements = list<ArrangementAttributes>(arrangements);
   return {
     id: songId,
     title: s.title,
@@ -138,8 +139,9 @@ export async function loadSong(
     copyright: s.copyright,
     bundel: groups.get("Bundel") ?? null,
     taal: groups.get("Taal") ?? null,
+    arrangementNames: allArrangements.map((a) => a.attributes.name),
     arrangements: await Promise.all(
-      list<ArrangementAttributes>(arrangements)
+      allArrangements
         .filter((a) => arrangementId === undefined || a.id === arrangementId)
         .map((a) => loadArrangement(get, detect, path, groupNames, a)),
     ),

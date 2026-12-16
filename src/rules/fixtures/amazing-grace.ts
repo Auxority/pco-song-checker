@@ -9,6 +9,7 @@ export const amazingGrace: Song = {
   copyright: " Public Domain, Words: Public Domain, and Music: Public Domain",
   bundel: "Overig",
   taal: "Engels",
+  arrangementNames: ["Alan Jackson"],
   arrangements: [
     {
       id: "32878899",

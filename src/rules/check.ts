@@ -16,12 +16,12 @@ const hasError = (findings: Finding[]) =>
   findings.some((f) => f.status === "error");
 
 export function checkSong(song: Song, settings: Settings = defaults): Report {
-  const songFindings = songRules(song);
+  const songFindings = songRules(song, settings);
   return {
     song: songFindings,
     arrangements: song.arrangements.map((a) => {
       const findings = [
-        ...arrangementRules(a, song, settings),
+        ...arrangementRules(a, song),
         ...sequenceRules(a, settings),
         ...lyricsRules(a, song, settings),
         ...capitalRules(a, song, settings),

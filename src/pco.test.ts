@@ -144,7 +144,12 @@ test("loads only the asked arrangement, or none for null", async () => {
     asked: string[] = [];
   const list = `/songs/${amazingGrace.id}/arrangements?per_page=100`;
   const listed = [docs[list]!.data].flat();
-  docs[list] = { data: [...listed, { ...listed[0]!, id: "other" }] };
+  const other = {
+    ...listed[0]!,
+    id: "other",
+    attributes: { ...listed[0]!.attributes, name: "Piano" },
+  };
+  docs[list] = { data: [...listed, other] };
   const get = async (path: string) => {
     asked.push(path);
     assert.ok(docs[path], `unexpected call: ${path}`);
@@ -152,8 +157,16 @@ test("loads only the asked arrangement, or none for null", async () => {
   };
   const planned = amazingGrace.arrangements[0]!.id;
   const only = await loadSong(get, async () => null, amazingGrace.id, planned);
-  assert.deepEqual(only, amazingGrace);
+  assert.deepEqual(only, {
+    ...amazingGrace,
+    arrangementNames: ["Alan Jackson", "Piano"],
+  });
   const none = await loadSong(get, async () => null, amazingGrace.id, null);
   assert.deepEqual(none.arrangements, []);
+  assert.deepEqual(
+    none.arrangementNames,
+    ["Alan Jackson", "Piano"],
+    "the names of all arrangements, also those not loaded",
+  );
   assert.ok(!asked.some((p) => p.includes("/arrangements/other")));
 });

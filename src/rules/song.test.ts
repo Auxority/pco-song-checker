@@ -80,3 +80,42 @@ test("Opwekking reminder", () => {
     assert.equal(status({ bundel }, "ruleOpwekkingSource"), "info");
   }
 });
+
+test("the Bundel name passes when any arrangement has it", () => {
+  assert.equal(
+    status(
+      { bundel: "Opwekking", arrangementNames: ["Live", "Opwekking"] },
+      "ruleArrangementBundelName",
+    ),
+    "pass",
+  );
+});
+
+test("the Bundel name warns once when no arrangement has it", () => {
+  const song = {
+    ...amazingGrace,
+    bundel: "Sela",
+    arrangementNames: ["Live", "Piano"],
+  };
+  assert.deepEqual(
+    songRules(song).filter((f) => f.rule === "ruleArrangementBundelName"),
+    [{ rule: "ruleArrangementBundelName", status: "warning" }],
+  );
+});
+
+test("the Bundel name isn't checked for other Bundels", () => {
+  assert.equal(
+    status({ bundel: "Overig" }, "ruleArrangementBundelName"),
+    undefined,
+  );
+});
+
+test("a Bundel tag in other capitals still needs the exact name", () => {
+  assert.equal(
+    status(
+      { bundel: "sela", arrangementNames: ["Sela"] },
+      "ruleArrangementBundelName",
+    ),
+    "warning",
+  );
+});
