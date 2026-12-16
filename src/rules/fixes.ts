@@ -123,7 +123,7 @@ export const fixes: Record<string, Fix> = {
 
 // In this order: translate Dutch, uppercase, number repeated headers, drop the number of a header used once.
 // Numbers already set stay when every header of that label has one. Only header lines change, so empty slides stay.
-function fixHeaders(
+export function fixHeaders(
   chart: string,
   _finding: Finding,
   settings: Settings,

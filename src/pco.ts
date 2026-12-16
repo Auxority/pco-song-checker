@@ -122,15 +122,14 @@ export function groupIdOf(tagGroups: Doc, name: string): string | null {
 // Assigning tags replaces them all, so every tag of another group must be in the list.
 export function tagsWithControle(
   arrangementTags: Doc,
-  tagGroups: Doc,
+  controle: string,
   controleTags: Doc,
   to: string,
 ): string[] {
-  const controle = groupIdOf(tagGroups, "Controle");
   const target = list<NameAttributes>(controleTags).find(
     (t) => t.attributes.name === to,
   );
-  if (!controle || !target) {
+  if (!target) {
     throw new Error(`No "${to}" tag in Controle`);
   }
   const others = list(arrangementTags)

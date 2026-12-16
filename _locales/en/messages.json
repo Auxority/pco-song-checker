@@ -78,6 +78,14 @@
   "fixSavedRefresh": {
     "message": "Saved. Refresh to see it in Planning Center."
   },
+  "sequenceRenameFailed": {
+    "message": "Couldn't rename the sequence to match the headers: $ERROR$. Change it by hand.",
+    "placeholders": {
+      "error": {
+        "content": "$1"
+      }
+    }
+  },
   "fixNotDone": {
     "message": "Not fixed, try again"
   },

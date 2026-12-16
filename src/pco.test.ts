@@ -86,7 +86,7 @@ test("the Controle tag is swapped for To Do, the other tags stay", () => {
   const arrangementTags = { data: [tag("Engels", "2"), tag("Done", "4")] };
   const controleTags = { data: [tag("Done", "4"), tag("To Do", "4")] };
   assert.deepEqual(
-    tagsWithControle(arrangementTags, { data: groups }, controleTags, "To Do"),
+    tagsWithControle(arrangementTags, "4", controleTags, "To Do"),
     ["Engels", "To Do"],
   );
 });
@@ -95,13 +95,7 @@ test("without a To Do tag in Controle nothing is swapped", () => {
   const arrangementTags = { data: [tag("Done", "4")] };
   const controleTags = { data: [tag("Done", "4")] };
   assert.throws(
-    () =>
-      tagsWithControle(
-        arrangementTags,
-        { data: groups },
-        controleTags,
-        "To Do",
-      ),
+    () => tagsWithControle(arrangementTags, "4", controleTags, "To Do"),
     /No "To Do" tag in Controle/,
   );
 });

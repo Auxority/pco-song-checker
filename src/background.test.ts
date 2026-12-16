@@ -377,3 +377,34 @@ test("a rate limit answer waits and tries again", async () => {
   assert.equal(reply.kind, "loaded");
   assert.equal(writes.length, 1);
 });
+
+test("an Editor's song comes with its fixable findings", async () => {
+  permission("Editor");
+  songDoc().attributes.copyright = "© 2010 Thankyou Music";
+  const reply = await send({ type: "loadSong", songId: amazingGrace.id });
+  assert.ok(
+    reply.kind === "loaded" &&
+      reply.fixable.some(
+        (f) => f.rule === "ruleCopyrightClean" && f.arrangementId === null,
+      ),
+  );
+});
+
+test("a Viewer's song comes with nothing fixable", async () => {
+  permission("Viewer");
+  songDoc().attributes.copyright = "© 2010 Thankyou Music";
+  const reply = await send({ type: "loadSong", songId: amazingGrace.id });
+  assert.deepEqual(reply.kind === "loaded" && reply.fixable, []);
+});
+
+test("a fix that wrote says it saved", async () => {
+  songDoc().attributes.copyright = "© 2010 Thankyou Music";
+  const reply = await fix("ruleCopyrightClean");
+  assert.equal(reply.kind === "loaded" && reply.saved, true);
+});
+
+test("a fix with nothing left to do says it didn't save", async () => {
+  songDoc().attributes.copyright = "2010 Thankyou Music";
+  const reply = await fix("ruleCopyrightClean");
+  assert.equal(reply.kind === "loaded" && reply.saved, false);
+});

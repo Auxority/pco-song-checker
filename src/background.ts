@@ -6,10 +6,12 @@ import {
   type Doc,
 } from "./pco.ts";
 import {
+  apiFixes,
   changeFor,
-  changeRules,
+  fixableFindings,
   sequenceAfterHeaderFix,
   type Change,
+  type Fixable,
 } from "./rules/changes.ts";
 import { defaults } from "./rules/settings.ts";
 import type { Song } from "./rules/types.ts";
@@ -35,7 +37,14 @@ export type Request =
       oldChart: string;
     };
 export type Reply =
-  | { kind: "loaded"; song: Song; canEdit: boolean }
+  // fixable: the findings with a Fix button (none without edit rights); saved: this request wrote a fix.
+  | {
+      kind: "loaded";
+      song: Song;
+      canEdit: boolean;
+      fixable: Fixable[];
+      saved: boolean;
+    }
   | { kind: "signedOut" }
   | { kind: "signedIn" }
   | { kind: "failed"; error: string };
@@ -256,9 +265,9 @@ async function write(song: Song, change: Change): Promise<void> {
   const controleTags = await get(`/tag_groups/${controle}/tags?per_page=100`);
   const ids = tagsWithControle(
     arrangementTags,
-    tagGroups,
+    controle,
     controleTags,
-    change.to,
+    "To Do",
   );
   await call("POST", `${path}/assign_tags`, {
     data: {
@@ -277,66 +286,75 @@ const detect: Detect = (text) =>
     ? chrome.i18n.detectLanguage(text).catch(() => null)
     : Promise.resolve(null);
 
-const loaded = async (song: Song): Promise<Reply> => ({
-  kind: "loaded",
-  song,
-  canEdit: await canEdit(),
-});
+async function loaded(song: Song, saved = false): Promise<Reply> {
+  const editable = await canEdit();
+  return {
+    kind: "loaded",
+    song,
+    canEdit: editable,
+    fixable: editable ? fixableFindings(song) : [],
+    saved,
+  };
+}
 
-// Works on the song as PCO has it now, not as the panel last saw it, so a fix never undoes a newer edit.
-async function fix(req: Extract<Request, { type: "fix" }>): Promise<Reply> {
-  if (!/^\d+$/.test(req.songId) || !changeRules.has(req.rule)) {
-    throw new Error(`fix refused: ${req.rule} on song ${req.songId}`);
+// Reloads the song as PCO has it now, not as the panel last saw it, so a fix never undoes a newer edit;
+// then writes what compute finds, if anything, and replies with the song as saved.
+async function applyFix(
+  songId: string,
+  arrangementId: string | null,
+  label: string,
+  compute: (song: Song) => Change | null,
+): Promise<Reply> {
+  if (!/^\d+$/.test(songId)) {
+    throw new Error(`${label} refused: song ${songId}`);
   }
-  const song = await loadSong(get, detect, req.songId);
+  const song = await loadSong(get, detect, songId);
   if (
-    req.arrangementId !== null &&
-    !song.arrangements.some((a) => a.id === req.arrangementId)
+    arrangementId !== null &&
+    !song.arrangements.some((a) => a.id === arrangementId)
   ) {
-    throw new Error(`fix refused: arrangement not in song ${song.id}`);
+    throw new Error(`${label} refused: arrangement not in song ${song.id}`);
   }
-  const change = changeFor(song, req.rule, req.arrangementId);
+  const change = compute(song);
   if (!change) {
-    console.info(`${req.rule} on song ${song.id}: nothing left to fix`);
+    console.info(`${label} on song ${song.id}: nothing left to fix`);
     return loaded(song);
   }
   await write(song, change);
-  console.info(`${req.rule} on song ${song.id}: fixed (${change.kind})`);
-  return loaded(await loadSong(get, detect, song.id));
+  console.info(`${label} on song ${song.id}: fixed (${change.kind})`);
+  return loaded(await loadSong(get, detect, song.id), true);
+}
+
+function fix(req: Extract<Request, { type: "fix" }>): Promise<Reply> {
+  if (!Object.hasOwn(apiFixes, req.rule)) {
+    throw new Error(`fix refused: ${req.rule} has no API fix`);
+  }
+  return applyFix(req.songId, req.arrangementId, req.rule, (song) =>
+    changeFor(song, req.rule, req.arrangementId),
+  );
 }
 
 // The editor saves only the chord chart, never the sequence, so this rename isn't overwritten by PCS's autosave.
-async function renameSequence(
+function renameSequence(
   req: Extract<Request, { type: "renameSequence" }>,
 ): Promise<Reply> {
-  if (!/^\d+$/.test(req.songId)) {
-    throw new Error(`sequence rename refused: song ${req.songId}`);
-  }
-  const song = await loadSong(get, detect, req.songId);
-  const arrangement = song.arrangements.find((a) => a.id === req.arrangementId);
-  if (!arrangement) {
-    throw new Error(
-      `sequence rename refused: arrangement not in song ${song.id}`,
+  return applyFix(req.songId, req.arrangementId, "sequence rename", (song) => {
+    const arrangement = song.arrangements.find(
+      (a) => a.id === req.arrangementId,
+    )!;
+    const sequence = sequenceAfterHeaderFix(
+      arrangement.sequence,
+      req.oldChart,
+      defaults,
     );
-  }
-  const sequence = sequenceAfterHeaderFix(
-    arrangement.sequence,
-    req.oldChart,
-    defaults,
-  );
-  if (JSON.stringify(sequence) === JSON.stringify(arrangement.sequence)) {
-    console.info(
-      `sequence of arrangement ${arrangement.id}: nothing to rename`,
-    );
-    return loaded(song);
-  }
-  await write(song, {
-    kind: "arrangement",
-    arrangementId: arrangement.id,
-    attributes: { sequence },
+    return sequence
+      ? {
+          kind: "arrangement",
+          arrangementId: arrangement.id,
+          attributes: { sequence },
+        }
+      : null;
   });
-  console.info(`sequence of arrangement ${arrangement.id}: renamed`);
-  return loaded(await loadSong(get, detect, song.id));
 }
 
 // One write at a time: two quick clicks would both read the same chart, and the second save would undo the first fix.

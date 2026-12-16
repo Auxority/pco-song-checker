@@ -3,9 +3,8 @@ import css from "./panel.css";
 import type { Reply, Request } from "./background.ts";
 import { clearMarks, replaceText, selectMark, showMarks } from "./marks.ts";
 import { pageFromUrl } from "./page.ts";
-import { changeFor, changeRules, headerRules } from "./rules/changes.ts";
 import { checkSong, summarize } from "./rules/check.ts";
-import { fixes } from "./rules/fixes.ts";
+import { fixes, fixHeaders } from "./rules/fixes.ts";
 import { defaults } from "./rules/settings.ts";
 import type { Finding, Song, Status } from "./rules/types.ts";
 import { dot } from "./status.ts";
@@ -83,6 +82,8 @@ function setButton(status: Status | null, label: string) {
 // PCS keeps showing the values it loaded, so after an API fix the panel says a refresh shows the change.
 // Cleared when the page changes, since that loads PCS's fresh values.
 let savedFix = false;
+// A sequence rename after a header fix in the editor that PCO refused; the sequence then needs a person.
+let sequenceError: string | null = null;
 
 // Which mark of each rule a click in the menu selected last, so the next click moves on to the next one.
 const picked = new Map<string, number>();
@@ -185,7 +186,7 @@ function renameSequenceAfter(rule: string, oldChart: string) {
   const songId = page?.songId;
   const arrangementId = page?.arrangementId;
   if (
-    !headerRules.has(rule) ||
+    fixes[rule] !== fixHeaders ||
     !songId ||
     !arrangementId ||
     state.kind !== "loaded" ||
@@ -195,28 +196,30 @@ function renameSequenceAfter(rule: string, oldChart: string) {
   }
   void ask({ type: "renameSequence", songId, arrangementId, oldChart }).then(
     (res) => {
-      if (res.kind === "loaded" && songId === page?.songId) {
-        state = res;
-        render();
+      if (songId !== page?.songId) {
+        return;
       }
+      if (res.kind === "failed") {
+        sequenceError = msg("sequenceRenameFailed", [res.error]);
+      } else if (res.kind === "loaded") {
+        state = res;
+      }
+      render();
     },
   );
 }
 
-// Fixes through the PCO API, for what the editor can't reach or outside the editor. Only for people who may
-// edit songs. In the editor the lyrics fixes stay typing fixes, so Ctrl+Z still undoes them.
+// Fixes through the PCO API, for what the editor can't reach or outside the editor. The background says
+// which findings have one (none without edit rights). In the editor the lyrics fixes stay typing fixes, so
+// Ctrl+Z still undoes them.
 function apiFixOf(f: Finding, arrangementId: string | null) {
   const songId = page?.songId;
-  if (
-    !songId ||
-    state.kind !== "loaded" ||
-    !state.canEdit ||
-    f.status === "pass" ||
-    !changeRules.has(f.rule) ||
-    (editor() && fixes[f.rule]) ||
-    // No button when there is nothing safe to write, such as the Bundel name with several arrangements.
-    !changeFor(state.song, f.rule, arrangementId)
-  ) {
+  const fixable =
+    state.kind === "loaded" &&
+    state.fixable.some(
+      (x) => x.rule === f.rule && x.arrangementId === arrangementId,
+    );
+  if (!songId || !fixable || (editor() && fixes[f.rule])) {
     return undefined;
   }
   return async (button: HTMLButtonElement) => {
@@ -231,7 +234,7 @@ function apiFixOf(f: Finding, arrangementId: string | null) {
       return;
     }
     if (songId === page?.songId) {
-      savedFix = res.kind === "loaded";
+      savedFix = res.kind === "loaded" && res.saved;
       state = res;
       render();
     }
@@ -359,10 +362,14 @@ function showReport(saved: Song) {
     label || msg("checkAllGood"),
   );
   // The editor shows none of what an API fix changes, so the note only belongs on the song and arrangement pages.
-  const note =
-    savedFix && !text
+  const note = [
+    ...(savedFix && !text
       ? [el("p", { className: "saved", textContent: msg("fixSavedRefresh") })]
-      : [];
+      : []),
+    ...(sequenceError
+      ? [el("p", { className: "error", textContent: sequenceError })]
+      : []),
+  ];
   menu.replaceChildren(
     ...note,
     ...shown.flatMap((g) => [
@@ -504,6 +511,7 @@ function update() {
   page = pageFromUrl(location.href);
   picked.clear();
   savedFix = false;
+  sequenceError = null;
   if (!page) {
     state = { kind: "loading" };
     clearMarks();

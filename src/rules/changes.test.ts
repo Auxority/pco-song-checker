@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  apiFixes,
   changeFor,
   cleanCopyright,
+  fixableFindings,
   renameSequence,
   sequenceAfterHeaderFix,
 } from "./changes.ts";
@@ -93,7 +95,6 @@ test("Controle Done with open errors goes back to To Do", () => {
   assert.deepEqual(changeFor(song, "ruleControleDone", arrangement.id), {
     kind: "controle",
     arrangementId: arrangement.id,
-    to: "To Do",
   });
 });
 
@@ -119,14 +120,14 @@ test("a header fix renames the sequence item with it", () => {
 });
 
 test("a split header leaves its sequence items alone", () => {
-  assert.deepEqual(
+  assert.equal(
     renameSequence(
       ["Verse", "Verse"],
       "VERSE\nEen\n\nVERSE\nTwee",
       "VERSE 1\nEen\n\nVERSE 2\nTwee",
       defaults,
     ),
-    ["Verse", "Verse"],
+    null,
   );
 });
 
@@ -157,5 +158,47 @@ test('the unaffiliated note goes with the "and" CCLI puts before it', () => {
       "2026 Integrated Songs and Remaining portion is unaffiliated",
     ),
     "2026 Integrated Songs",
+  );
+});
+
+test("a lyrics fix that changes nothing gives no change", () => {
+  const chart = "VERSE\nEen";
+  assert.equal(
+    apiFixes.ruleTrailingSpaces!({
+      song: amazingGrace,
+      arrangement: { ...arrangement, chordChart: chart },
+      finding: { rule: "ruleTrailingSpaces", status: "warning", marks: [] },
+      settings: defaults,
+    }),
+    null,
+  );
+});
+
+test("the fixable findings are those with a change, by arrangement", () => {
+  const song = {
+    ...amazingGrace,
+    copyright: "© 2010 Thankyou Music",
+    arrangements: [{ ...arrangement, chordChart: "VERSE\nHeer  " }],
+  };
+  const fixable = fixableFindings(song);
+  assert.deepEqual(
+    fixable.filter((f) =>
+      ["ruleCopyrightClean", "ruleTrailingSpaces"].includes(f.rule),
+    ),
+    [
+      { rule: "ruleCopyrightClean", arrangementId: null },
+      { rule: "ruleTrailingSpaces", arrangementId: arrangement.id },
+    ],
+  );
+});
+
+test("a Bundel name with several arrangements isn't fixable", () => {
+  const song = {
+    ...amazingGrace,
+    bundel: "Sela",
+    arrangementNames: ["Alan Jackson", "Piano"],
+  };
+  assert.ok(
+    !fixableFindings(song).some((f) => f.rule === "ruleArrangementBundelName"),
   );
 });

@@ -1,8 +1,8 @@
 import { headerOf, keyOf, linesOf, type Header } from "./chart.ts";
-import { checkSong } from "./check.ts";
-import { fixes } from "./fixes.ts";
+import { checkSong, type Report } from "./check.ts";
+import { fixes, fixHeaders, type Fix } from "./fixes.ts";
 import { defaults, type Settings } from "./settings.ts";
-import type { Song } from "./types.ts";
+import type { Arrangement, Finding, Song } from "./types.ts";
 
 // What one fix writes through the PCO API. The background turns it into the request, so only these fields can change.
 export type Change =
@@ -12,22 +12,20 @@ export type Change =
       arrangementId: string;
       attributes: { name?: string; chord_chart?: string; sequence?: string[] };
     }
-  | { kind: "controle"; arrangementId: string; to: "To Do" };
+  // Controle back to "To Do".
+  | { kind: "controle"; arrangementId: string };
 
-// The rules whose fix is "Fix headers", which can also rename the sequence.
-export const headerRules: ReadonlySet<string> = new Set([
-  "ruleHeaderLabels",
-  "ruleHeaderRepeated",
-  "ruleHeaderSingleNumber",
-]);
+// A finding with an API fix, as the panel needs it to show a button.
+export type Fixable = { rule: string; arrangementId: string | null };
 
-// The rules with an API fix; the panel shows a button only for these.
-export const changeRules: ReadonlySet<string> = new Set([
-  ...Object.keys(fixes),
-  "ruleCopyrightClean",
-  "ruleArrangementBundelName",
-  "ruleControleDone",
-]);
+// arrangement is the one the finding belongs to, or null for a finding on the song.
+type FixContext = {
+  song: Song;
+  arrangement: Arrangement | null;
+  finding: Finding;
+  settings: Settings;
+};
+type ApiFix = (context: FixContext) => Change | null;
 
 // CCLI writes "… Songs and Resterende deel is niet aangesloten", so the "and" before the note goes too.
 const unaffiliated =
@@ -47,16 +45,17 @@ const headersIn = (chart: string, settings: Settings) =>
 
 // A header that only got another number takes its sequence items along. A header that became several
 // (VERSE → VERSE 1, VERSE 2) is ambiguous, and a translated label isn't in the sequence, so those stay.
+// Null when no item changes.
 export function renameSequence(
   sequence: string[],
   oldChart: string,
   newChart: string,
   settings: Settings,
-): string[] {
+): string[] | null {
   const before = headersIn(oldChart, settings);
   const after = headersIn(newChart, settings);
   if (before.length !== after.length) {
-    return sequence;
+    return null;
   }
   const renames = new Map<string, Map<string, Header>>();
   before.forEach((old, i) => {
@@ -69,7 +68,7 @@ export function renameSequence(
     targets.set(keyOf(next.text), next);
     renames.set(oldKey, targets);
   });
-  return sequence.map((item) => {
+  const renamed = sequence.map((item) => {
     const targets = renames.get(keyOf(item));
     if (targets?.size !== 1) {
       return item;
@@ -81,15 +80,17 @@ export function renameSequence(
     const label = item.replace(/\s*\d+$/, "");
     return header.number ? `${label} ${header.number}` : label;
   });
+  return renamed.some((item, i) => item !== sequence[i]) ? renamed : null;
 }
 
 // The sequence after "Fix headers" on this chart, for a fix typed in the editor while the sequence lives in PCO.
+// The editor runs the same fixHeaders with the same defaults, so both sides agree on the new headers.
 export function sequenceAfterHeaderFix(
   sequence: string[],
   chart: string,
   settings: Settings,
-): string[] {
-  const fixed = fixes.ruleHeaderLabels!(
+): string[] | null {
+  const fixed = fixHeaders(
     chart,
     { rule: "ruleHeaderLabels", status: "error" },
     settings,
@@ -97,36 +98,47 @@ export function sequenceAfterHeaderFix(
   return renameSequence(sequence, chart, fixed, settings);
 }
 
-// Checks this song, which the caller has just loaded, again; null when the finding passes or no safe change exists.
-// arrangementId is the arrangement the finding belongs to, or null for a finding on the song.
-export function changeFor(
-  song: Song,
-  rule: string,
-  arrangementId: string | null,
-  settings: Settings = defaults,
-): Change | null {
-  const report = checkSong(song, settings);
-  const arrangement =
-    arrangementId === null
-      ? null
-      : song.arrangements.find((a) => a.id === arrangementId);
-  if (arrangement === undefined) {
-    return null;
-  }
-  const findings = arrangement
-    ? report.arrangements.find((a) => a.id === arrangement.id)!.findings
-    : report.song;
-  const finding = findings.find((f) => f.rule === rule);
-  if (!finding || finding.status === "pass") {
-    return null;
-  }
-  if (rule === "ruleCopyrightClean") {
+// A lyrics fix saved through the API; "Fix headers" also takes the sequence along.
+const chartChange =
+  (fix: Fix): ApiFix =>
+  ({ arrangement, finding, settings }) => {
+    if (!arrangement) {
+      return null;
+    }
+    const chart = fix(arrangement.chordChart, finding, settings);
+    if (chart === arrangement.chordChart) {
+      return null;
+    }
+    const sequence =
+      fix === fixHeaders
+        ? renameSequence(
+            arrangement.sequence,
+            arrangement.chordChart,
+            chart,
+            settings,
+          )
+        : null;
+    return {
+      kind: "arrangement",
+      arrangementId: arrangement.id,
+      attributes: sequence
+        ? { chord_chart: chart, sequence }
+        : { chord_chart: chart },
+    };
+  };
+
+// Every rule with an API fix, and how it is fixed. The panel only offers a fix for these.
+export const apiFixes: Record<string, ApiFix> = {
+  ...Object.fromEntries(
+    Object.entries(fixes).map(([rule, fix]) => [rule, chartChange(fix)]),
+  ),
+  ruleCopyrightClean: ({ song }) => {
     const copyright = cleanCopyright(song.copyright ?? "");
     // An empty copyright would only trade this warning for a must-fix.
     return copyright ? { kind: "song", attributes: { copyright } } : null;
-  }
-  if (rule === "ruleArrangementBundelName") {
-    // With several arrangements only a person knows which one is the Bundel's own.
+  },
+  // With several arrangements only a person knows which one is the Bundel's own.
+  ruleArrangementBundelName: ({ song }) => {
     const only =
       song.arrangementNames.length === 1 && song.arrangements.length === 1
         ? song.arrangements[0]!
@@ -138,32 +150,61 @@ export function changeFor(
           attributes: { name: song.bundel },
         }
       : null;
-  }
-  if (rule === "ruleControleDone") {
-    return arrangement
-      ? { kind: "controle", arrangementId: arrangement.id, to: "To Do" }
-      : null;
-  }
-  const fix = fixes[rule];
-  if (!fix || !arrangement) {
+  },
+  ruleControleDone: ({ arrangement }) =>
+    arrangement ? { kind: "controle", arrangementId: arrangement.id } : null,
+};
+
+const findingsOf = (report: Report, arrangementId: string | null) =>
+  arrangementId === null
+    ? report.song
+    : (report.arrangements.find((a) => a.id === arrangementId)?.findings ?? []);
+
+const changeOf = (
+  song: Song,
+  arrangementId: string | null,
+  finding: Finding,
+  settings: Settings,
+) => {
+  const apiFix = apiFixes[finding.rule];
+  const arrangement =
+    song.arrangements.find((a) => a.id === arrangementId) ?? null;
+  return finding.status === "pass" || !apiFix
+    ? null
+    : apiFix({ song, arrangement, finding, settings });
+};
+
+// Checks this song, which the caller has just loaded, again; null when the finding passes or no safe change exists.
+// arrangementId is the arrangement the finding belongs to, or null for a finding on the song.
+export function changeFor(
+  song: Song,
+  rule: string,
+  arrangementId: string | null,
+  settings: Settings = defaults,
+): Change | null {
+  if (
+    arrangementId !== null &&
+    !song.arrangements.some((a) => a.id === arrangementId)
+  ) {
     return null;
   }
-  const chart = fix(arrangement.chordChart, finding, settings);
-  const sequence = headerRules.has(rule)
-    ? renameSequence(
-        arrangement.sequence,
-        arrangement.chordChart,
-        chart,
-        settings,
-      )
-    : arrangement.sequence;
-  const sequenceChanged =
-    JSON.stringify(sequence) !== JSON.stringify(arrangement.sequence);
-  return {
-    kind: "arrangement",
-    arrangementId: arrangement.id,
-    attributes: sequenceChanged
-      ? { chord_chart: chart, sequence }
-      : { chord_chart: chart },
-  };
+  const report = checkSong(song, settings);
+  const finding = findingsOf(report, arrangementId).find(
+    (f) => f.rule === rule,
+  );
+  return finding ? changeOf(song, arrangementId, finding, settings) : null;
+}
+
+// The findings of one check that have a change to write; the panel shows a Fix button for exactly these.
+export function fixableFindings(
+  song: Song,
+  settings: Settings = defaults,
+): Fixable[] {
+  const report = checkSong(song, settings);
+  const ids = [null, ...song.arrangements.map((a) => a.id)];
+  return ids.flatMap((arrangementId) =>
+    findingsOf(report, arrangementId)
+      .filter((f) => changeOf(song, arrangementId, f, settings))
+      .map((f) => ({ rule: f.rule, arrangementId })),
+  );
 }
