@@ -144,3 +144,18 @@ test("the sequence follows the header fix of a chart typed in the editor", () =>
     ["Verse", "Chorus"],
   );
 });
+
+test('the unaffiliated note goes with the "and" CCLI puts before it', () => {
+  assert.equal(
+    cleanCopyright(
+      "2026 Integrated Songs and Resterende deel is niet aangesloten",
+    ),
+    "2026 Integrated Songs",
+  );
+  assert.equal(
+    cleanCopyright(
+      "2026 Integrated Songs and Remaining portion is unaffiliated",
+    ),
+    "2026 Integrated Songs",
+  );
+});

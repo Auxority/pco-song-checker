@@ -29,8 +29,9 @@ export const changeRules: ReadonlySet<string> = new Set([
   "ruleControleDone",
 ]);
 
+// CCLI writes "… Songs and Resterende deel is niet aangesloten", so the "and" before the note goes too.
 const unaffiliated =
-  /[\s,.]*(resterende deel is niet aangesloten|remaining portion is unaffiliated)/gi;
+  /(?:[\s,.]+and\b)?[\s,.]*(?:resterende deel is niet aangesloten|remaining portion is unaffiliated)/gi;
 
 // PCS puts its own "©" in front of the copyright, so every "©" or "Copyright" in the text is one too many.
 export function cleanCopyright(text: string): string {
