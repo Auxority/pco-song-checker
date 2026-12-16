@@ -110,6 +110,35 @@ async function loadArrangement(
   };
 }
 
+// The id of the tag group with this name, or null when there is none.
+export function groupIdOf(tagGroups: Doc, name: string): string | null {
+  return (
+    list<NameAttributes>(tagGroups).find((g) => g.attributes.name === name)
+      ?.id ?? null
+  );
+}
+
+// The arrangement's tag ids with its Controle tag swapped for the tag named `to`.
+// Assigning tags replaces them all, so every tag of another group must be in the list.
+export function tagsWithControle(
+  arrangementTags: Doc,
+  tagGroups: Doc,
+  controleTags: Doc,
+  to: string,
+): string[] {
+  const controle = groupIdOf(tagGroups, "Controle");
+  const target = list<NameAttributes>(controleTags).find(
+    (t) => t.attributes.name === to,
+  );
+  if (!controle || !target) {
+    throw new Error(`No "${to}" tag in Controle`);
+  }
+  const others = list(arrangementTags)
+    .filter((t) => t.relationships?.tag_group?.data?.id !== controle)
+    .map((t) => t.id);
+  return [...others, target.id];
+}
+
 // One song with its tags, arrangements, keys and attachments; about 4 + 4 per arrangement API calls.
 // arrangementId limits the arrangements to that one (null: none), to save calls.
 export async function loadSong(

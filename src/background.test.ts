@@ -1,6 +1,9 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import type { Reply, Request } from "./background.ts";
+import type { Doc } from "./pco.ts";
+import { fakeApi, tag } from "./fake-pco.ts";
+import { amazingGrace } from "./rules/fixtures/amazing-grace.ts";
 
 // A fake chrome.storage and PCO token endpoint that accepts each refresh token once, as OAuth 2.1 asks for public apps.
 let store: Record<string, unknown> = {};
@@ -10,6 +13,10 @@ let tokenAnswer: Record<string, unknown> = {};
 let readDelay = 0;
 let tokenStatus = 200;
 const used = new Set<string>();
+// The PCO API: GET answers by path below /services/v2, and every other call recorded as it was sent.
+const API = "https://api.planningcenteronline.com/services/v2";
+let docs: Record<string, Doc> = {};
+let writes: { method: string; path: string; body: unknown }[] = [];
 let onMessage: (
   req: Request,
   sender: unknown,
@@ -18,6 +25,9 @@ let onMessage: (
 
 Object.assign(globalThis, {
   chrome: {
+    i18n: {
+      detectLanguage: async () => ({ isReliable: false, languages: [] }),
+    },
     runtime: {
       onMessage: {
         addListener: (listener: typeof onMessage) => {
@@ -42,9 +52,23 @@ Object.assign(globalThis, {
       },
     },
   },
-  fetch: async (_url: string, init: { body: URLSearchParams }) => {
+  fetch: async (
+    url: string,
+    init: { method?: string; body: URLSearchParams | string },
+  ) => {
+    if (url.startsWith(API)) {
+      const path = url.slice(API.length);
+      const method = init?.method ?? "GET";
+      if (method !== "GET") {
+        writes.push({ method, path, body: JSON.parse(init.body as string) });
+        return new Response(null, { status: method === "POST" ? 204 : 200 });
+      }
+      return docs[path]
+        ? Response.json(docs[path])
+        : new Response("", { status: 404 });
+    }
     refreshCalls++;
-    const old = init.body.get("refresh_token")!;
+    const old = (init.body as URLSearchParams).get("refresh_token")!;
     await new Promise((r) => setTimeout(r, 10));
     if (tokenStatus !== 200) {
       return new Response("", { status: tokenStatus });
@@ -81,6 +105,128 @@ beforeEach(() => {
   readDelay = 0;
   tokenStatus = 200;
   used.clear();
+  docs = fakeApi();
+  writes = [];
+});
+
+const songPath = `/songs/${amazingGrace.id}`;
+const arrangementId = amazingGrace.arrangements[0]!.id;
+const arrangementPath = `${songPath}/arrangements/${arrangementId}`;
+const songDoc = () =>
+  docs[songPath]!.data as { attributes: Record<string, unknown> };
+const permission = (songPermissions: string) => {
+  docs["/me"] = {
+    data: {
+      id: "1",
+      type: "Person",
+      attributes: { song_permissions: songPermissions },
+    },
+  };
+};
+const fix = (
+  rule: string,
+  arrangement: string | null = null,
+  songId = amazingGrace.id,
+) => send({ type: "fix", songId, arrangementId: arrangement, rule });
+
+test("Editors and Administrators may edit", async () => {
+  for (const level of ["Editor", "Administrator"]) {
+    permission(level);
+    const reply = await send({ type: "loadSong", songId: amazingGrace.id });
+    assert.equal(reply.kind === "loaded" && reply.canEdit, true, level);
+  }
+});
+
+test("Viewers and Scheduled Viewers may not edit", async () => {
+  for (const level of ["Viewer", "Scheduled Viewer"]) {
+    permission(level);
+    const reply = await send({ type: "loadSong", songId: amazingGrace.id });
+    assert.equal(reply.kind === "loaded" && reply.canEdit, false, level);
+  }
+});
+
+test("a failing permission lookup means no editing", async () => {
+  const reply = await send({ type: "loadSong", songId: amazingGrace.id });
+  assert.equal(reply.kind, "loaded");
+  assert.equal(reply.kind === "loaded" && reply.canEdit, false);
+});
+
+test("the copyright fix saves the cleaned copyright on the song", async () => {
+  songDoc().attributes.copyright = " © 2010 Thankyou Music";
+  const reply = await fix("ruleCopyrightClean");
+  assert.deepEqual(writes, [
+    {
+      method: "PATCH",
+      path: songPath,
+      body: {
+        data: {
+          type: "Song",
+          id: amazingGrace.id,
+          attributes: { copyright: "2010 Thankyou Music" },
+        },
+      },
+    },
+  ]);
+  assert.equal(reply.kind === "loaded" && reply.song.id, amazingGrace.id);
+});
+
+test("a finding fixed elsewhere meanwhile writes nothing", async () => {
+  songDoc().attributes.copyright = "2010 Thankyou Music";
+  const reply = await fix("ruleCopyrightClean");
+  assert.deepEqual(writes, []);
+  assert.equal(reply.kind, "loaded");
+});
+
+test("Controle goes to To Do with the arrangement's other tags kept", async () => {
+  docs[`${arrangementPath}/tags?per_page=100`] = {
+    data: [tag("Engels", "2"), tag("Done", "4")],
+  };
+  docs["/tag_groups/4/tags?per_page=100"] = {
+    data: [tag("To Do", "4"), tag("Done", "4")],
+  };
+  const arrangements = docs[`${songPath}/arrangements?per_page=100`]!.data as {
+    attributes: Record<string, unknown>;
+  }[];
+  arrangements[0]!.attributes.bpm = null; // an open error, so Done is wrong
+  await fix("ruleControleDone", arrangementId);
+  assert.deepEqual(writes, [
+    {
+      method: "POST",
+      path: `${arrangementPath}/assign_tags`,
+      body: {
+        data: {
+          type: "TagAssignment",
+          attributes: {},
+          relationships: {
+            tags: {
+              data: [
+                { type: "Tag", id: "Engels" },
+                { type: "Tag", id: "To Do" },
+              ],
+            },
+          },
+        },
+      },
+    },
+  ]);
+});
+
+test("an arrangement of another song is refused", async () => {
+  const reply = await fix("ruleTrailingSpaces", "999");
+  assert.equal(reply.kind, "failed");
+  assert.deepEqual(writes, []);
+});
+
+test("a rule without an API fix is refused", async () => {
+  const reply = await fix("ruleCcliNumber");
+  assert.equal(reply.kind, "failed");
+  assert.deepEqual(writes, []);
+});
+
+test("a song id that isn't a number is refused", async () => {
+  const reply = await fix("ruleCopyrightClean", null, "../people/1");
+  assert.equal(reply.kind, "failed");
+  assert.deepEqual(writes, []);
 });
 
 test("parallel calls with an expired token share one refresh", async () => {

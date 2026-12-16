@@ -1,4 +1,11 @@
-import { loadSong, type Detect, type Doc } from "./pco.ts";
+import {
+  groupIdOf,
+  loadSong,
+  tagsWithControle,
+  type Detect,
+  type Doc,
+} from "./pco.ts";
+import { changeFor, changeRules, type Change } from "./rules/changes.ts";
 import type { Song } from "./rules/types.ts";
 import { challengeFor, randomString } from "./pkce.ts";
 
@@ -11,9 +18,11 @@ type Tokens = { access: string; refresh: string; expiresAt: number };
 export type Request =
   | { type: "signIn" }
   | { type: "signOut" }
-  | { type: "loadSong"; songId: string };
+  | { type: "loadSong"; songId: string }
+  // Only which finding to fix: the background works out what to write, so a page can't make it write anything else.
+  | { type: "fix"; songId: string; arrangementId: string | null; rule: string };
 export type Reply =
-  | { kind: "loaded"; song: Song }
+  | { kind: "loaded"; song: Song; canEdit: boolean }
   | { kind: "signedOut" }
   | { kind: "signedIn" }
   | { kind: "failed"; error: string };
@@ -141,17 +150,94 @@ async function forgetTokens(): Promise<void> {
   console.info("signed out by the user");
 }
 
-async function get(path: string): Promise<Doc> {
+async function call(
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<Response> {
   const r = await fetch(`${PCO}/services/v2${path}`, {
-    headers: { Authorization: `Bearer ${await accessToken()}` },
+    method,
+    headers: {
+      Authorization: `Bearer ${await accessToken()}`,
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (r.status === 401) {
     return signOut("API refused the access token; signing out");
   }
   if (!r.ok) {
-    throw new Error(`PCO API ${path.split("?")[0]}: HTTP ${r.status}`);
+    throw new Error(
+      `PCO API ${method} ${path.split("?")[0]}: HTTP ${r.status}`,
+    );
   }
-  return r.json();
+  return r;
+}
+
+const get = async (path: string): Promise<Doc> =>
+  (await call("GET", path)).json();
+
+const editors = ["Editor", "Administrator"];
+
+// Asked on every load, so a changed permission counts at once; a failed lookup only hides the fix buttons.
+async function canEdit(): Promise<boolean> {
+  try {
+    const me = (await get("/me")).data as {
+      attributes: { song_permissions?: string };
+    };
+    return editors.includes(me.attributes.song_permissions ?? "");
+  } catch (e) {
+    if (e instanceof SignedOut) {
+      throw e;
+    }
+    console.warn("song permission lookup failed; no fix buttons:", e);
+    return false;
+  }
+}
+
+async function write(song: Song, change: Change): Promise<void> {
+  const songPath = `/songs/${song.id}`;
+  if (change.kind === "song") {
+    await call("PATCH", songPath, {
+      data: { type: "Song", id: song.id, attributes: change.attributes },
+    });
+    return;
+  }
+  const path = `${songPath}/arrangements/${change.arrangementId}`;
+  if (change.kind === "arrangement") {
+    await call("PATCH", path, {
+      data: {
+        type: "Arrangement",
+        id: change.arrangementId,
+        attributes: change.attributes,
+      },
+    });
+    return;
+  }
+  const [arrangementTags, tagGroups] = await Promise.all([
+    get(`${path}/tags?per_page=100`),
+    get("/tag_groups?per_page=100"),
+  ]);
+  const controle = groupIdOf(tagGroups, "Controle");
+  if (!controle) {
+    throw new Error("No Controle tag group");
+  }
+  const controleTags = await get(`/tag_groups/${controle}/tags?per_page=100`);
+  const ids = tagsWithControle(
+    arrangementTags,
+    tagGroups,
+    controleTags,
+    change.to,
+  );
+  await call("POST", `${path}/assign_tags`, {
+    data: {
+      type: "TagAssignment",
+      attributes: {},
+      relationships: {
+        tags: { data: ids.map((id) => ({ type: "Tag", id })) },
+      },
+    },
+  });
 }
 
 // Detected from the saved lyrics: the language rarely changes while someone edits.
@@ -159,6 +245,34 @@ const detect: Detect = (text) =>
   text
     ? chrome.i18n.detectLanguage(text).catch(() => null)
     : Promise.resolve(null);
+
+const loaded = async (song: Song): Promise<Reply> => ({
+  kind: "loaded",
+  song,
+  canEdit: await canEdit(),
+});
+
+// Works on the song as PCO has it now, not as the panel last saw it, so a fix never undoes a newer edit.
+async function fix(req: Extract<Request, { type: "fix" }>): Promise<Reply> {
+  if (!/^\d+$/.test(req.songId) || !changeRules.has(req.rule)) {
+    throw new Error(`fix refused: ${req.rule} on song ${req.songId}`);
+  }
+  const song = await loadSong(get, detect, req.songId);
+  if (
+    req.arrangementId !== null &&
+    !song.arrangements.some((a) => a.id === req.arrangementId)
+  ) {
+    throw new Error(`fix refused: arrangement not in song ${song.id}`);
+  }
+  const change = changeFor(song, req.rule, req.arrangementId);
+  if (!change) {
+    console.info(`${req.rule} on song ${song.id}: nothing left to fix`);
+    return loaded(song);
+  }
+  await write(song, change);
+  console.info(`${req.rule} on song ${song.id}: fixed (${change.kind})`);
+  return loaded(await loadSong(get, detect, song.id));
+}
 
 async function handle(req: Request): Promise<Reply> {
   if (req.type === "signIn") {
@@ -168,7 +282,10 @@ async function handle(req: Request): Promise<Reply> {
     return forgetTokens().then(() => ({ kind: "signedOut" }));
   }
   try {
-    return { kind: "loaded", song: await loadSong(get, detect, req.songId) };
+    if (req.type === "fix") {
+      return await fix(req);
+    }
+    return loaded(await loadSong(get, detect, req.songId));
   } catch (e) {
     if (e instanceof SignedOut) {
       return { kind: "signedOut" };
