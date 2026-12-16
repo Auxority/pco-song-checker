@@ -1,3 +1,4 @@
+import fixCss from "./fix-button.css";
 import css from "./panel.css";
 import type { Reply, Request } from "./background.ts";
 import { clearMarks, replaceText, selectMark, showMarks } from "./marks.ts";
@@ -54,7 +55,8 @@ button.setAttribute("aria-haspopup", "true");
 button.setAttribute("aria-expanded", "false");
 host.append(button);
 const menu = el("div", { className: "menu", hidden: true });
-root.append(el("style", { textContent: css }), el("slot"), menu);
+// The Fix button looks the same in the menu as in the hover card; the panel's own rules come after, for its place in a row.
+root.append(el("style", { textContent: fixCss + css }), el("slot"), menu);
 
 // A sign-in answer is never stored here; render shows it as loading, since a load follows it at once.
 let state: Reply | { kind: "loading" } = { kind: "loading" };

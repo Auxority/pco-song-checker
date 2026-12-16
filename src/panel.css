@@ -97,11 +97,14 @@ summary:hover {
   margin-inline-end: 8px;
 }
 
+/* Big enough to hit easily, but no taller than a row needs. */
 .fix {
   flex: none;
   margin-inline-start: auto;
-  padding: 0 8px;
-  font-size: 12px;
+  min-height: 28px;
+  padding: 4px 14px;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .footer {
