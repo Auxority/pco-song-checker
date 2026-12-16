@@ -321,6 +321,14 @@ async function renameSequence(
   return loaded(await loadSong(get, detect, song.id));
 }
 
+// One write at a time: two quick clicks would both read the same chart, and the second save would undo the first fix.
+let writing: Promise<unknown> = Promise.resolve();
+function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
+  const next = writing.then(work, work);
+  writing = next.catch(() => {});
+  return next;
+}
+
 async function handle(req: Request): Promise<Reply> {
   if (req.type === "signIn") {
     return signIn().then(() => ({ kind: "signedIn" }));
@@ -330,10 +338,10 @@ async function handle(req: Request): Promise<Reply> {
   }
   try {
     if (req.type === "fix") {
-      return await fix(req);
+      return await oneAtATime(() => fix(req));
     }
     if (req.type === "renameSequence") {
-      return await renameSequence(req);
+      return await oneAtATime(() => renameSequence(req));
     }
     return loaded(await loadSong(get, detect, req.songId));
   } catch (e) {

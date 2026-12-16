@@ -17,6 +17,24 @@ const used = new Set<string>();
 const API = "https://api.planningcenteronline.com/services/v2";
 let docs: Record<string, Doc> = {};
 let writes: { method: string; path: string; body: unknown }[] = [];
+// A PATCH changes what the next GET returns, as in PCO.
+function savePatch(path: string, attributes: Record<string, unknown>) {
+  const [, songs, songId, arrangements, arrangementId] = path.split("/");
+  const resources =
+    arrangements === "arrangements"
+      ? (docs[`/${songs}/${songId}/arrangements?per_page=100`]!.data as {
+          id: string;
+          attributes: Record<string, unknown>;
+        }[])
+      : [
+          docs[path]!.data as {
+            id: string;
+            attributes: Record<string, unknown>;
+          },
+        ];
+  const target = resources.find((r) => r.id === (arrangementId ?? songId))!;
+  Object.assign(target.attributes, attributes);
+}
 let onMessage: (
   req: Request,
   sender: unknown,
@@ -60,7 +78,11 @@ Object.assign(globalThis, {
       const path = url.slice(API.length);
       const method = init?.method ?? "GET";
       if (method !== "GET") {
-        writes.push({ method, path, body: JSON.parse(init.body as string) });
+        const body = JSON.parse(init.body as string);
+        writes.push({ method, path, body });
+        if (method === "PATCH") {
+          savePatch(path, body.data.attributes);
+        }
         return new Response(null, { status: method === "POST" ? 204 : 200 });
       }
       return docs[path]
@@ -324,4 +346,16 @@ test("a sequence rename for an arrangement of another song is refused", async ()
   });
   assert.equal(reply.kind, "failed");
   assert.deepEqual(writes, []);
+});
+
+test("two fixes clicked at once both stay", async () => {
+  listedArrangement().attributes.chord_chart = "VERSE\nHeer  \nU bent ‘goed’";
+  await Promise.all([
+    fix("ruleTrailingSpaces", arrangementId),
+    fix("ruleSpecialCharacters", arrangementId),
+  ]);
+  assert.equal(
+    listedArrangement().attributes.chord_chart,
+    "VERSE\nHeer\nU bent 'goed'",
+  );
 });
