@@ -14,7 +14,7 @@ Mainly worship leaders and song admins. Admins know most rules but forget the sm
 - Reads songs and arrangements through the PCO API, signing in with OAuth (PKCE, its own "Public" app).
 - Shows a panel on the song page and the arrangement page that lists every rule as passed, warning (orange, _should_) or error (red, _must_).
 - Highlights problems inline in the lyrics & chords editor, with a fix button where a fix is safe. The editor saves by itself after typing, so a fix is saved right away too. Fixes work like typing, so Ctrl+Z undoes them.
-- Outside the editor, and for what the editor can't reach (copyright, arrangement name, Controle), the panel's fix buttons save through the PCO API. Only people whose song permission is Editor or Administrator see them. Each click fixes one thing: it reads the song from PCO again first, so it never undoes a newer edit. There is no undo.
+- Outside the editor, and for what the editor can't reach (copyright, arrangement name, Controle), the panel's fix buttons save through the PCO API. Only people whose song permission is Editor or Administrator see them. Each click fixes one thing: it reads the song from PCO again first, so it never undoes a newer edit. There is no undo. PCS keeps showing the values it loaded, so the panel then says that a refresh shows the change.
 - Never blocks saving. Admins catch what slips through with the Controle tag.
 - English only, with all texts in `_locales/en/messages.json` so other languages can be added later.
 - The rules live in one plain TypeScript module (song data in, findings out), so a later Google Apps Script can reuse them.

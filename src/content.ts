@@ -78,6 +78,10 @@ function setButton(status: Status | null, label: string) {
   button.replaceChildren(...(status ? [statusDot(status)] : []), label, caret);
 }
 
+// PCS keeps showing the values it loaded, so after an API fix the panel says a refresh shows the change.
+// Cleared when the page changes, since that loads PCS's fresh values.
+let savedFix = false;
+
 // Which mark of each rule a click in the menu selected last, so the next click moves on to the next one.
 const picked = new Map<string, number>();
 
@@ -225,6 +229,7 @@ function apiFixOf(f: Finding, arrangementId: string | null) {
       return;
     }
     if (songId === page?.songId) {
+      savedFix = res.kind === "loaded";
       state = res;
       render();
     }
@@ -351,7 +356,13 @@ function showReport(saved: Song) {
     errors ? "error" : warnings ? "warning" : "pass",
     label || msg("checkAllGood"),
   );
+  // The editor shows none of what an API fix changes, so the note only belongs on the song and arrangement pages.
+  const note =
+    savedFix && !text
+      ? [el("p", { className: "saved", textContent: msg("fixSavedRefresh") })]
+      : [];
   menu.replaceChildren(
+    ...note,
     ...shown.flatMap((g) => [
       el("h3", { textContent: g.title }),
       ...g.findings
@@ -490,6 +501,7 @@ function update() {
   const leftEditor = page?.editor;
   page = pageFromUrl(location.href);
   picked.clear();
+  savedFix = false;
   if (!page) {
     state = { kind: "loading" };
     clearMarks();

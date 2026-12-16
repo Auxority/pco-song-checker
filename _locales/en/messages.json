@@ -75,6 +75,9 @@
   "fixing": {
     "message": "Fixing…"
   },
+  "fixSavedRefresh": {
+    "message": "Saved. Refresh to see it in Planning Center."
+  },
   "fixNotDone": {
     "message": "Not fixed, try again"
   },
