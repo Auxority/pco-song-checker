@@ -2,7 +2,7 @@ import css from "./panel.css";
 import type { Reply, Request } from "./background.ts";
 import { clearMarks, replaceText, selectMark, showMarks } from "./marks.ts";
 import { pageFromUrl } from "./page.ts";
-import { changeRules, headerRules } from "./rules/changes.ts";
+import { changeFor, changeRules, headerRules } from "./rules/changes.ts";
 import { checkSong, summarize } from "./rules/check.ts";
 import { fixes } from "./rules/fixes.ts";
 import { defaults } from "./rules/settings.ts";
@@ -207,7 +207,9 @@ function apiFixOf(f: Finding, arrangementId: string | null) {
     !state.canEdit ||
     f.status === "pass" ||
     !changeRules.has(f.rule) ||
-    (editor() && fixes[f.rule])
+    (editor() && fixes[f.rule]) ||
+    // No button when there is nothing safe to write, such as the Bundel name with several arrangements.
+    !changeFor(state.song, f.rule, arrangementId)
   ) {
     return undefined;
   }
@@ -216,8 +218,9 @@ function apiFixOf(f: Finding, arrangementId: string | null) {
     button.textContent = msg("fixing");
     const res = await ask({ type: "fix", songId, arrangementId, rule: f.rule });
     if (res.kind === "failed") {
+      // Visible on the button itself; the reason is in its tooltip, so a retry is one click away.
       button.disabled = false;
-      button.textContent = msg("fix");
+      button.textContent = msg("fixNotDone");
       button.title = msg("fixFailed", [res.error]);
       return;
     }

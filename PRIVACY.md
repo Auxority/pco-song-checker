@@ -4,9 +4,13 @@ PCO Song Checker checks songs in Planning Center Services. It does not collect, 
 
 ## What the extension reads
 
-When you open a song in Planning Center Services, the extension reads that song from the Planning Center API with your own account: the song, its arrangements (with lyrics and chords), keys, file names, tags and tag groups. It uses this only to run the checks and show the result on the page. It doesn't keep the song data after the page closes.
+When you open a song in Planning Center Services, the extension reads that song from the Planning Center API with your own account: the song, its arrangements (with lyrics and chords), keys, file names, tags and tag groups. It also reads your song permission (for example Editor or Viewer), to know whether to show fix buttons. It uses this only to run the checks and show the result on the page. It doesn't keep the song data after the page closes.
 
 It reads the address of the Planning Center page you're on, to know which song to check. It doesn't read other websites.
+
+## What the extension changes
+
+Only when you click a fix button, the extension saves that one fix to Planning Center with your own account: the song's copyright, the arrangement's name, lyrics and chords or sequence, or its Controle tag. It changes nothing on its own.
 
 ## What the extension stores
 
@@ -16,7 +20,7 @@ To delete the tokens, remove the extension.
 
 ## Where data goes
 
-The extension only talks to Planning Center (`api.planningcenteronline.com`), to sign you in and to read songs. There is no server of the developer, no analytics and no tracking.
+The extension only talks to Planning Center (`api.planningcenteronline.com`), to sign you in, to read songs and to save the fixes you click. There is no server of the developer, no analytics and no tracking.
 
 ## Contact
 
