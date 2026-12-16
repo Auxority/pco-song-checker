@@ -5,7 +5,13 @@ import {
   type Detect,
   type Doc,
 } from "./pco.ts";
-import { changeFor, changeRules, type Change } from "./rules/changes.ts";
+import {
+  changeFor,
+  changeRules,
+  sequenceAfterHeaderFix,
+  type Change,
+} from "./rules/changes.ts";
+import { defaults } from "./rules/settings.ts";
 import type { Song } from "./rules/types.ts";
 import { challengeFor, randomString } from "./pkce.ts";
 
@@ -20,7 +26,14 @@ export type Request =
   | { type: "signOut" }
   | { type: "loadSong"; songId: string }
   // Only which finding to fix: the background works out what to write, so a page can't make it write anything else.
-  | { type: "fix"; songId: string; arrangementId: string | null; rule: string };
+  | { type: "fix"; songId: string; arrangementId: string | null; rule: string }
+  // After "Fix headers" in the editor: the chart before the fix, so the background can rename the sequence the same way.
+  | {
+      type: "renameSequence";
+      songId: string;
+      arrangementId: string;
+      oldChart: string;
+    };
 export type Reply =
   | { kind: "loaded"; song: Song; canEdit: boolean }
   | { kind: "signedOut" }
@@ -274,6 +287,40 @@ async function fix(req: Extract<Request, { type: "fix" }>): Promise<Reply> {
   return loaded(await loadSong(get, detect, song.id));
 }
 
+// The editor saves only the chord chart, never the sequence, so this rename isn't overwritten by PCS's autosave.
+async function renameSequence(
+  req: Extract<Request, { type: "renameSequence" }>,
+): Promise<Reply> {
+  if (!/^\d+$/.test(req.songId)) {
+    throw new Error(`sequence rename refused: song ${req.songId}`);
+  }
+  const song = await loadSong(get, detect, req.songId);
+  const arrangement = song.arrangements.find((a) => a.id === req.arrangementId);
+  if (!arrangement) {
+    throw new Error(
+      `sequence rename refused: arrangement not in song ${song.id}`,
+    );
+  }
+  const sequence = sequenceAfterHeaderFix(
+    arrangement.sequence,
+    req.oldChart,
+    defaults,
+  );
+  if (JSON.stringify(sequence) === JSON.stringify(arrangement.sequence)) {
+    console.info(
+      `sequence of arrangement ${arrangement.id}: nothing to rename`,
+    );
+    return loaded(song);
+  }
+  await write(song, {
+    kind: "arrangement",
+    arrangementId: arrangement.id,
+    attributes: { sequence },
+  });
+  console.info(`sequence of arrangement ${arrangement.id}: renamed`);
+  return loaded(await loadSong(get, detect, song.id));
+}
+
 async function handle(req: Request): Promise<Reply> {
   if (req.type === "signIn") {
     return signIn().then(() => ({ kind: "signedIn" }));
@@ -284,6 +331,9 @@ async function handle(req: Request): Promise<Reply> {
   try {
     if (req.type === "fix") {
       return await fix(req);
+    }
+    if (req.type === "renameSequence") {
+      return await renameSequence(req);
     }
     return loaded(await loadSong(get, detect, req.songId));
   } catch (e) {

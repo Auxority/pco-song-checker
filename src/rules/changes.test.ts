@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { changeFor, cleanCopyright, renameSequence } from "./changes.ts";
+import {
+  changeFor,
+  cleanCopyright,
+  renameSequence,
+  sequenceAfterHeaderFix,
+} from "./changes.ts";
 import { defaults } from "./settings.ts";
 import { amazingGrace } from "./fixtures/amazing-grace.ts";
 import type { Arrangement } from "./types.ts";
@@ -127,4 +132,15 @@ test("a split header leaves its sequence items alone", () => {
 
 test("an arrangement of another song gets no change", () => {
   assert.equal(changeFor(amazingGrace, "ruleTrailingSpaces", "999"), null);
+});
+
+test("the sequence follows the header fix of a chart typed in the editor", () => {
+  assert.deepEqual(
+    sequenceAfterHeaderFix(
+      ["Verse 1", "Chorus"],
+      "VERSE 1\nEen\n\nCHORUS\nTwee",
+      defaults,
+    ),
+    ["Verse", "Chorus"],
+  );
 });

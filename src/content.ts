@@ -2,7 +2,7 @@ import css from "./panel.css";
 import type { Reply, Request } from "./background.ts";
 import { clearMarks, replaceText, selectMark, showMarks } from "./marks.ts";
 import { pageFromUrl } from "./page.ts";
-import { changeRules } from "./rules/changes.ts";
+import { changeRules, headerRules } from "./rules/changes.ts";
 import { checkSong, summarize } from "./rules/check.ts";
 import { fixes } from "./rules/fixes.ts";
 import { defaults } from "./rules/settings.ts";
@@ -165,10 +165,36 @@ function fixOf(f: Finding) {
       page?.arrangementId,
     ).arrangements[0]?.findings.find((x) => x.rule === f.rule);
     if (text && fresh && fresh.status !== "pass") {
-      replaceText(fix(text.value, fresh, defaults));
+      const oldChart = text.value;
+      replaceText(fix(oldChart, fresh, defaults));
+      renameSequenceAfter(f.rule, oldChart);
     }
     render();
   };
+}
+
+// The sequence lives outside the editor, so a header fix renames it through the API. Not awaited: typing and
+// PCS's own save never wait for it.
+function renameSequenceAfter(rule: string, oldChart: string) {
+  const songId = page?.songId;
+  const arrangementId = page?.arrangementId;
+  if (
+    !headerRules.has(rule) ||
+    !songId ||
+    !arrangementId ||
+    state.kind !== "loaded" ||
+    !state.canEdit
+  ) {
+    return;
+  }
+  void ask({ type: "renameSequence", songId, arrangementId, oldChart }).then(
+    (res) => {
+      if (res.kind === "loaded" && songId === page?.songId) {
+        state = res;
+        render();
+      }
+    },
+  );
 }
 
 // Fixes through the PCO API, for what the editor can't reach or outside the editor. Only for people who may

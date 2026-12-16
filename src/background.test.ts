@@ -280,3 +280,48 @@ test("a token endpoint that is down keeps the user signed in", async () => {
   await assert.rejects(accessToken(), /HTTP 503/);
   assert.equal((store.tokens as { refresh: string }).refresh, "refresh-0");
 });
+
+const listedArrangement = () =>
+  (
+    docs[`${songPath}/arrangements?per_page=100`]!.data as {
+      attributes: Record<string, unknown>;
+    }[]
+  )[0]!;
+const renameSequence = (oldChart: string, songId = amazingGrace.id) =>
+  send({ type: "renameSequence", songId, arrangementId, oldChart });
+
+test("a header fixed in the editor renames its sequence item", async () => {
+  listedArrangement().attributes.sequence = ["Verse 1"];
+  const reply = await renameSequence("VERSE 1\nEen");
+  assert.deepEqual(writes, [
+    {
+      method: "PATCH",
+      path: arrangementPath,
+      body: {
+        data: {
+          type: "Arrangement",
+          id: arrangementId,
+          attributes: { sequence: ["Verse"] },
+        },
+      },
+    },
+  ]);
+  assert.equal(reply.kind, "loaded");
+});
+
+test("a sequence the header fix doesn't change writes nothing", async () => {
+  listedArrangement().attributes.sequence = ["Verse"];
+  await renameSequence("VERSE\nEen");
+  assert.deepEqual(writes, []);
+});
+
+test("a sequence rename for an arrangement of another song is refused", async () => {
+  const reply = await send({
+    type: "renameSequence",
+    songId: amazingGrace.id,
+    arrangementId: "999",
+    oldChart: "VERSE 1\nEen",
+  });
+  assert.equal(reply.kind, "failed");
+  assert.deepEqual(writes, []);
+});

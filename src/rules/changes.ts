@@ -14,7 +14,8 @@ export type Change =
     }
   | { kind: "controle"; arrangementId: string; to: "To Do" };
 
-const headerRules = new Set([
+// The rules whose fix is "Fix headers", which can also rename the sequence.
+export const headerRules: ReadonlySet<string> = new Set([
   "ruleHeaderLabels",
   "ruleHeaderRepeated",
   "ruleHeaderSingleNumber",
@@ -79,6 +80,20 @@ export function renameSequence(
     const label = item.replace(/\s*\d+$/, "");
     return header.number ? `${label} ${header.number}` : label;
   });
+}
+
+// The sequence after "Fix headers" on this chart, for a fix typed in the editor while the sequence lives in PCO.
+export function sequenceAfterHeaderFix(
+  sequence: string[],
+  chart: string,
+  settings: Settings,
+): string[] {
+  const fixed = fixes.ruleHeaderLabels!(
+    chart,
+    { rule: "ruleHeaderLabels", status: "error" },
+    settings,
+  );
+  return renameSequence(sequence, chart, fixed, settings);
 }
 
 // Checks this song, which the caller has just loaded, again; null when the finding passes or no safe change exists.
