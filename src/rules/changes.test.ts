@@ -1,0 +1,130 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { changeFor, cleanCopyright, renameSequence } from "./changes.ts";
+import { defaults } from "./settings.ts";
+import { amazingGrace } from "./fixtures/amazing-grace.ts";
+import type { Arrangement } from "./types.ts";
+
+const arrangement = amazingGrace.arrangements[0]!;
+const withArrangement = (over: Partial<Arrangement>) => ({
+  ...amazingGrace,
+  arrangements: [{ ...arrangement, ...over }],
+});
+
+test("copyright noise goes", () => {
+  assert.equal(
+    cleanCopyright(" © 2010 Thankyou Music "),
+    "2010 Thankyou Music",
+  );
+  assert.equal(
+    cleanCopyright("Copyright 2014 Hillsong Music"),
+    "2014 Hillsong Music",
+  );
+  assert.equal(
+    cleanCopyright("2016 Bethel Music, Resterende deel is niet aangesloten"),
+    "2016 Bethel Music",
+  );
+  assert.equal(
+    cleanCopyright("2016 Bethel Music. Remaining portion is unaffiliated"),
+    "2016 Bethel Music",
+  );
+});
+
+test("a copyright that is only noise gets no change", () => {
+  assert.equal(
+    changeFor({ ...amazingGrace, copyright: "©" }, "ruleCopyrightClean", null),
+    null,
+  );
+});
+
+test("a clean copyright gets no change", () => {
+  assert.equal(
+    changeFor(
+      { ...amazingGrace, copyright: "Public Domain" },
+      "ruleCopyrightClean",
+      null,
+    ),
+    null,
+  );
+});
+
+test("the copyright change saves the cleaned text on the song", () => {
+  assert.deepEqual(
+    changeFor(
+      { ...amazingGrace, copyright: " © 2010 Thankyou Music" },
+      "ruleCopyrightClean",
+      null,
+    ),
+    { kind: "song", attributes: { copyright: "2010 Thankyou Music" } },
+  );
+});
+
+test("one arrangement gets the Bundel name", () => {
+  assert.deepEqual(
+    changeFor(
+      { ...amazingGrace, bundel: "Sela" },
+      "ruleArrangementBundelName",
+      null,
+    ),
+    {
+      kind: "arrangement",
+      arrangementId: arrangement.id,
+      attributes: { name: "Sela" },
+    },
+  );
+});
+
+test("with several arrangements the Bundel name gets no change", () => {
+  const song = {
+    ...amazingGrace,
+    bundel: "Sela",
+    arrangementNames: ["Alan Jackson", "Piano"],
+  };
+  assert.equal(changeFor(song, "ruleArrangementBundelName", null), null);
+});
+
+test("Controle Done with open errors goes back to To Do", () => {
+  const song = withArrangement({ controle: "Done", bpm: null });
+  assert.deepEqual(changeFor(song, "ruleControleDone", arrangement.id), {
+    kind: "controle",
+    arrangementId: arrangement.id,
+    to: "To Do",
+  });
+});
+
+test("a lyrics fix becomes the fixed chord chart", () => {
+  const song = withArrangement({ chordChart: "VERSE\nHeer U bent goed  " });
+  assert.deepEqual(changeFor(song, "ruleTrailingSpaces", arrangement.id), {
+    kind: "arrangement",
+    arrangementId: arrangement.id,
+    attributes: { chord_chart: "VERSE\nHeer U bent goed" },
+  });
+});
+
+test("a header fix renames the sequence item with it", () => {
+  const song = withArrangement({
+    chordChart: "VERSE 1\nEen",
+    sequence: ["Verse 1"],
+  });
+  assert.deepEqual(changeFor(song, "ruleHeaderSingleNumber", arrangement.id), {
+    kind: "arrangement",
+    arrangementId: arrangement.id,
+    attributes: { chord_chart: "VERSE\nEen", sequence: ["Verse"] },
+  });
+});
+
+test("a split header leaves its sequence items alone", () => {
+  assert.deepEqual(
+    renameSequence(
+      ["Verse", "Verse"],
+      "VERSE\nEen\n\nVERSE\nTwee",
+      "VERSE 1\nEen\n\nVERSE 2\nTwee",
+      defaults,
+    ),
+    ["Verse", "Verse"],
+  );
+});
+
+test("an arrangement of another song gets no change", () => {
+  assert.equal(changeFor(amazingGrace, "ruleTrailingSpaces", "999"), null);
+});
